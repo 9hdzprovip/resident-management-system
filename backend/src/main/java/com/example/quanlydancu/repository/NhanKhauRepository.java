@@ -21,6 +21,16 @@ public interface NhanKhauRepository extends JpaRepository<NhanKhau, Long> {
     List<NhanKhau> findByHoKhauIdAndNgayXoaIsNullOrderByIdAsc(Long hoKhauId);
     Optional<NhanKhau> findByIdAndNgayXoaIsNull(Long id);
 
+    /** Người đang ở trạng thái tạm trú hoặc tạm vắng mà ngày kết thúc đã qua. */
+    @Query("""
+            SELECT n FROM NhanKhau n
+            WHERE n.ngayXoa IS NULL
+              AND ((n.trangThai = 'TAM_VANG' AND n.tamVangDen < :nay)
+                OR (n.trangThai = 'TAM_TRU' AND n.tamTruDen < :nay))
+            ORDER BY n.id
+            """)
+    List<NhanKhau> hetHanCuTru(@Param("nay") LocalDate nay);
+
     // --- Kiểm tra CCCD có tồn tại không (trả về boolean để tránh lỗi unique result)
     boolean existsByCmndCccdAndNgayXoaIsNull(String cmndCccd);
     boolean existsByCmndCccdAndIdNotAndNgayXoaIsNull(String cmndCccd, Long id);

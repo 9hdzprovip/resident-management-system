@@ -35,6 +35,8 @@ npm test           # Vitest; một file: npx vitest run src/utils/cccd.test.js
 
 **Nhật ký:** thao tác làm đổi nhân khẩu hoặc hộ khẩu phải gọi `BienDongService.log(...)`.
 
+**Hết hạn tạm trú, tạm vắng:** `HetHanCuTruJob` chỉ đổi `trang_thai`, giữ nguyên các ngày đã đăng ký, vì đợt thu đã kết thúc vẫn tính số người theo ngày cuối đợt.
+
 **Tách hộ, nhập hộ** nằm ở `TachNhapHoService`, mỗi thao tác là một transaction có khoá dòng hộ khẩu. Tách: đúng một chủ hộ mới đủ 18 tuổi, chủ hộ cũ ở lại. Nhập: chuyển mọi người rồi xoá mềm hộ cũ kèm tài khoản cư dân, bị chặn nếu hộ cũ còn khoản `CHUA_NOP`.
 
 **CCCD:** chỉ ADMIN và TOTRUONG thấy số đầy đủ và tìm được theo số; vai trò khác nhận số đã che từ backend (`Cccd.theoVaiTro`). Không ghi số đầy đủ vào nhật ký hay log, dùng `Cccd.che`.

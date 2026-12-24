@@ -266,7 +266,7 @@ Trước đó `VNPAY_RETURN_URL` trỏ về `/admin/thanh-toan/ket-qua`, trang c
 - **Báo cáo (đã xong):** xuất Excel danh sách hộ (trang Hộ khẩu), công nợ mọi đợt (trang Thu phí), sổ thu theo ngày nộp (trang Đối soát); biên lai PDF cho cán bộ và cư dân. Biên lai không phải hoá đơn điện tử.
 - **Tách hộ, nhập hộ (đã xong):** nút "Tách, nhập" ở trang Hộ khẩu, `POST /api/ho-khau/{id}/tach` và `/nhap`. Mỗi khoản ghi lại những người đã được tính, nên người đổi hộ không bị thu hai lần trong một đợt.
 - **Nhập liệu (đã xong):** nhập hộ khẩu, nhân khẩu từ Excel ở trang Hộ khẩu, có file mẫu và bước xem trước lỗi. File còn một lỗi thì không nhập dòng nào.
-- **Nghiệp vụ còn thiếu:** tự hết hạn tạm trú, tạm vắng.
+- **Tự hết hạn tạm trú, tạm vắng (đã xong):** mỗi giờ kiểm tra một lần, đổi trạng thái và ghi nhật ký. Người hết hạn tạm trú về "Thường trú", giống khi bấm hủy tạm trú; ai đã dọn đi thì tổ trưởng vẫn phải xoá khỏi hộ.
 
 ## Giai đoạn 5: Mở rộng
 
