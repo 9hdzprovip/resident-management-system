@@ -20,6 +20,7 @@ import java.util.*;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
@@ -34,14 +35,14 @@ public class NhanKhauService {
 
     // Lấy tất cả nhân khẩu (DTO)
     public List<NhanKhauResponseDto> getAll() {
-        return nhanKhauRepo.findAllByOrderByIdAsc().stream()
+        return nhanKhauRepo.findByNgayXoaIsNullOrderByIdAsc().stream()
                 .map(this::toResponseDTO)
                 .collect(Collectors.toList());
     }
 
     // Lấy nhân khẩu theo id (DTO)
     public NhanKhauResponseDto getById(Long id) {
-        NhanKhau nk = nhanKhauRepo.findById(id)
+        NhanKhau nk = nhanKhauRepo.findByIdAndNgayXoaIsNull(id)
             .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân khẩu id = " + id));
         return toResponseDTO(nk);
     }
@@ -51,7 +52,7 @@ public class NhanKhauService {
             return java.util.Collections.emptyList();
         }
 
-        List<NhanKhau> nhanKhaus = nhanKhauRepo.findByHoKhauIdOrderByIdAsc(id);
+        List<NhanKhau> nhanKhaus = nhanKhauRepo.findByHoKhauIdAndNgayXoaIsNullOrderByIdAsc(id);
         return nhanKhaus.stream().map(this::toResponseDTO).collect(Collectors.toList());
     }
 
@@ -61,13 +62,13 @@ public class NhanKhauService {
         if (dto.getHoKhauId() == null) {
             throw new BadRequestException("Hộ khẩu không được để trống");
         }
-        if (!hoKhauRepo.existsById(dto.getHoKhauId())) {
+        if (!hoKhauRepo.existsByIdAndNgayXoaIsNull(dto.getHoKhauId())) {
             throw new NotFoundException("Không tìm thấy hộ khẩu id = " + dto.getHoKhauId());
         }
         
         // Kiểm tra CCCD không trùng lặp
         if (dto.getCmndCccd() != null && !dto.getCmndCccd().isEmpty()) {
-            if (nhanKhauRepo.existsByCmndCccd(dto.getCmndCccd())) {
+            if (nhanKhauRepo.existsByCmndCccdAndNgayXoaIsNull(dto.getCmndCccd())) {
                 throw new BadRequestException("Căn cước công dân đã tồn tại");
             }
         }
@@ -109,15 +110,15 @@ public class NhanKhauService {
     @Transactional
     public NhanKhauResponseDto update(Long id, NhanKhauUpdateDto dto, Authentication auth) {
 
-        NhanKhau existing = nhanKhauRepo.findById(id)
+        NhanKhau existing = nhanKhauRepo.findByIdAndNgayXoaIsNull(id)
             .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân khẩu id = " + id));
         Long oldHoKhauId = existing.getHoKhauId();
 
         if (dto.getCmndCccd() != null && !dto.getCmndCccd().isEmpty()
-                && nhanKhauRepo.existsByCmndCccdAndIdNot(dto.getCmndCccd(), id)) {
+                && nhanKhauRepo.existsByCmndCccdAndIdNotAndNgayXoaIsNull(dto.getCmndCccd(), id)) {
             throw new BadRequestException("Căn cước công dân đã tồn tại");
         }
-        if (dto.getHoKhauId() != null && !hoKhauRepo.existsById(dto.getHoKhauId())) {
+        if (dto.getHoKhauId() != null && !hoKhauRepo.existsByIdAndNgayXoaIsNull(dto.getHoKhauId())) {
             throw new NotFoundException("Không tìm thấy hộ khẩu id = " + dto.getHoKhauId());
         }
 
@@ -255,7 +256,7 @@ public class NhanKhauService {
     @Transactional
     public void delete(Long id, Authentication auth) {
 
-        NhanKhau nk = nhanKhauRepo.findById(id)
+        NhanKhau nk = nhanKhauRepo.findByIdAndNgayXoaIsNull(id)
             .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân khẩu id = " + id));
         
         Long hoKhauId = nk.getHoKhauId();
@@ -266,9 +267,10 @@ public class NhanKhauService {
         String content = deletionType == BienDongType.KHAI_TU
             ? "Xóa hồ sơ nhân khẩu đã qua đời: " + nk.getHoTen()
             : "Xóa nhân khẩu " + nk.getHoTen();
-        bienDongService.log(deletionType, content, hoKhauId, null);
-        
-        nhanKhauRepo.delete(nk);
+        bienDongService.log(deletionType, content, hoKhauId, nk.getId());
+
+        nk.setNgayXoa(LocalDateTime.now());
+        nhanKhauRepo.save(nk);
         triggerFeeRecalculation(hoKhauId);
     }
 
@@ -279,7 +281,7 @@ public class NhanKhauService {
             throw new BadRequestException("Ngày bắt đầu phải bé hơn ngày kết thúc");
         }
 
-        NhanKhau nk = nhanKhauRepo.findById(id)
+        NhanKhau nk = nhanKhauRepo.findByIdAndNgayXoaIsNull(id)
             .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân khẩu"));
 
         nk.setTamTruTu(dto.getNgayBatDau());
@@ -299,7 +301,7 @@ public class NhanKhauService {
 
     @Transactional
     public void huyTamTru(Long id, Authentication auth) {
-        NhanKhau existing = nhanKhauRepo.findById(id)
+        NhanKhau existing = nhanKhauRepo.findByIdAndNgayXoaIsNull(id)
             .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân khẩu id = " + id));
         existing.setTamTruTu(null);
         existing.setTamTruDen(null);
@@ -322,7 +324,7 @@ public class NhanKhauService {
             throw new BadRequestException("Ngày bắt đầu phải bé hơn ngày kết thúc");
         }
 
-        NhanKhau nk = nhanKhauRepo.findById(id)
+        NhanKhau nk = nhanKhauRepo.findByIdAndNgayXoaIsNull(id)
             .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân khẩu"));
 
         nk.setTamVangTu(dto.getNgayBatDau());
@@ -344,7 +346,7 @@ public class NhanKhauService {
 
     @Transactional
     public void huyTamVang(Long id, Authentication auth) {
-        NhanKhau existing = nhanKhauRepo.findById(id)
+        NhanKhau existing = nhanKhauRepo.findByIdAndNgayXoaIsNull(id)
             .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân khẩu id = " + id));
         existing.setTamVangTu(null);
         existing.setTamVangDen(null);
@@ -362,7 +364,7 @@ public class NhanKhauService {
     // --- KHAI TỬ ---
     @Transactional
     public NhanKhauResponseDto khaiTu(Long id, String lyDo, Authentication auth) {
-        NhanKhau nk = nhanKhauRepo.findById(id)
+        NhanKhau nk = nhanKhauRepo.findByIdAndNgayXoaIsNull(id)
             .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân khẩu"));
 
         nk.setGhiChu("Đã mất");
@@ -419,7 +421,7 @@ public class NhanKhauService {
         long diLam = 0;
         long veHuu = 0;
 
-        List<NhanKhau> all = nhanKhauRepo.findAll();
+        List<NhanKhau> all = nhanKhauRepo.findByNgayXoaIsNullOrderByIdAsc();
 
         for (NhanKhau nk : all) {
             if (nk.getNgaySinh() == null) continue;

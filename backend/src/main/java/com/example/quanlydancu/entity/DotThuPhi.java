@@ -5,8 +5,6 @@ import jakarta.persistence.*;
 import lombok.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
 
 @Entity
 @Table(name = "dot_thu_phi")
@@ -27,8 +25,4 @@ public class DotThuPhi {
     
     @Column(precision = 15, scale = 2)
     private BigDecimal dinhMuc;
-
-    @OneToMany(mappedBy = "dotThuPhi", cascade = CascadeType.ALL, orphanRemoval = true)
-    @Builder.Default
-    private List<ThuPhiHoKhau> danhSachThuPhi = new ArrayList<>();
 }

@@ -10,6 +10,7 @@ import java.util.List;
 public interface ThuPhiHoKhauRepository extends JpaRepository<ThuPhiHoKhau, Long> {
     List<ThuPhiHoKhau> findByHoKhauId(Long hoKhauId);
     List<ThuPhiHoKhau> findByDotThuPhiId(Long dotThuPhiId);
+    boolean existsByDotThuPhiId(Long dotThuPhiId);
     
     /**
      * Find all payment records for a specific household and fee period.

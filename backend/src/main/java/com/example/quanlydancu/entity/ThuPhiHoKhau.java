@@ -3,8 +3,6 @@ package com.example.quanlydancu.entity;
 import com.example.quanlydancu.enums.TrangThaiThuPhi;
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.OnDelete;
-import org.hibernate.annotations.OnDeleteAction;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -17,17 +15,9 @@ public class ThuPhiHoKhau {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-        @ManyToOne(fetch = FetchType.LAZY)
-        @JoinColumn(
-            name = "ho_khau_id",
-            nullable = false,
-            foreignKey = @ForeignKey(
-                name = "fk_thu_phi_ho_khau_ho_khau",
-                foreignKeyDefinition = "FOREIGN KEY (ho_khau_id) REFERENCES ho_khau(id) ON DELETE CASCADE"
-            )
-        )
-        @OnDelete(action = OnDeleteAction.CASCADE)
-        private HoKhau hoKhau;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "ho_khau_id", nullable = false)
+    private HoKhau hoKhau;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "dot_thu_phi_id", nullable = false)

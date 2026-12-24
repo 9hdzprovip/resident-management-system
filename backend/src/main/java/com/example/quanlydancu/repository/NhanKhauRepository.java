@@ -11,17 +11,17 @@ import java.util.Optional;
 
 public interface NhanKhauRepository extends JpaRepository<NhanKhau, Long> {
     // --- Search theo tên hoặc CCCD (contains, không phân biệt hoa-thường)
-    @Query("SELECT n FROM NhanKhau n WHERE LOWER(n.hoTen) LIKE LOWER(CONCAT('%', :keyword, '%')) OR n.cmndCccd LIKE CONCAT('%', :keyword, '%')")
+    @Query("SELECT n FROM NhanKhau n WHERE n.ngayXoa IS NULL AND (LOWER(n.hoTen) LIKE LOWER(CONCAT('%', :keyword, '%')) OR n.cmndCccd LIKE CONCAT('%', :keyword, '%'))")
     List<NhanKhau> findByHoTenContainingIgnoreCase(@Param("keyword") String keyword);
 
-    // --- Tìm nhân khẩu theo hộ khẩu
-    List<NhanKhau> findByHoKhauId(Long hoKhauId);
-    List<NhanKhau> findAllByOrderByIdAsc();
-    List<NhanKhau> findByHoKhauIdOrderByIdAsc(Long hoKhauId);
+    // --- Chỉ người chưa bị xoá mềm. findById/findAll vẫn trả cả người đã xoá.
+    List<NhanKhau> findByNgayXoaIsNullOrderByIdAsc();
+    List<NhanKhau> findByHoKhauIdAndNgayXoaIsNullOrderByIdAsc(Long hoKhauId);
+    Optional<NhanKhau> findByIdAndNgayXoaIsNull(Long id);
 
     // --- Kiểm tra CCCD có tồn tại không (trả về boolean để tránh lỗi unique result)
-    boolean existsByCmndCccd(String cmndCccd);
-    boolean existsByCmndCccdAndIdNot(String cmndCccd, Long id);
+    boolean existsByCmndCccdAndNgayXoaIsNull(String cmndCccd);
+    boolean existsByCmndCccdAndIdNotAndNgayXoaIsNull(String cmndCccd, Long id);
 
     // --- Số người phải tính phí vào một ngày: trừ người đã khai tử và người đang tạm vắng
 
@@ -29,6 +29,7 @@ public interface NhanKhauRepository extends JpaRepository<NhanKhau, Long> {
             SELECT COUNT(n)
             FROM NhanKhau n
             WHERE n.hoKhauId = :hoKhauId
+              AND n.ngayXoa IS NULL
               AND (n.trangThai IS NULL OR n.trangThai <> 'KHAI_TU')
               AND (n.tamVangDen IS NULL OR n.tamVangDen < :ngay OR n.tamVangTu > :ngay)
             """)
@@ -43,6 +44,7 @@ public interface NhanKhauRepository extends JpaRepository<NhanKhau, Long> {
     @Query("""
            SELECT n.gioiTinh AS gioiTinh, COUNT(n) AS total
            FROM NhanKhau n
+           WHERE n.ngayXoa IS NULL
            GROUP BY n.gioiTinh
            """)
     List<GenderCount> countByGioiTinh();

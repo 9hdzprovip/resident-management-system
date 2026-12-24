@@ -3,7 +3,7 @@ package com.example.quanlydancu.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDate;
-import java.util.List;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "ho_khau")
@@ -13,13 +13,13 @@ public class HoKhau {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(unique = true, updatable = false)
+    @Column(updatable = false)
     private String soHoKhau;
 
     private String tenChuHo;
     private String diaChi;
     private LocalDate ngayTao;
 
-    @OneToMany(mappedBy = "hoKhauId")
-    private List<NhanKhau> nhanKhauList;
+    /** Khác null nghĩa là đã xoá mềm. */
+    private LocalDateTime ngayXoa;
 }

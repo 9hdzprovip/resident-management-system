@@ -5,8 +5,10 @@ import com.example.quanlydancu.dto.response.DotThuPhiResponseDto;
 import com.example.quanlydancu.entity.DotThuPhi;
 import com.example.quanlydancu.enums.LoaiThuPhi;
 import com.example.quanlydancu.exception.BadRequestException;
+import com.example.quanlydancu.exception.BusinessException;
 import com.example.quanlydancu.exception.NotFoundException;
 import com.example.quanlydancu.repository.DotThuPhiRepository;
+import com.example.quanlydancu.repository.ThuPhiHoKhauRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -21,6 +23,7 @@ import java.util.stream.Collectors;
 public class DotThuPhiService {
 
     private final DotThuPhiRepository repo;
+    private final ThuPhiHoKhauRepository thuPhiRepo;
 
     // Lấy tất cả đợt thu phí
     public List<DotThuPhiResponseDto> getAll() {
@@ -76,6 +79,9 @@ public class DotThuPhiService {
     public void delete(Long id, Authentication auth) {
         if (!repo.existsById(id)) {
             throw new NotFoundException("Không tìm thấy đợt thu phí id = " + id);
+        }
+        if (thuPhiRepo.existsByDotThuPhiId(id)) {
+            throw new BusinessException("Đợt thu phí đã có khoản thu nên không thể xóa");
         }
         repo.deleteById(id);
     }

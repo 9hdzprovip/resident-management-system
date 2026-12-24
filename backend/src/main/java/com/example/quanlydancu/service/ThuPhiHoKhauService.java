@@ -131,7 +131,10 @@ public class ThuPhiHoKhauService {
                         LinkedHashMap::new
                 ));
 
-        List<HoKhau> households = hoKhauRepo.findAllByOrderByIdAsc();
+        List<HoKhau> households = new ArrayList<>(hoKhauRepo.findByNgayXoaIsNullOrderByIdAsc());
+        // Hộ đã xoá nhưng từng nộp vẫn phải có mặt, nếu không tổng tiền sẽ thiếu
+        recordsByHousehold.values().stream().map(ThuPhiHoKhau::getHoKhau)
+                .filter(hk -> hk.getNgayXoa() != null).forEach(households::add);
         households.sort(Comparator.comparing(
             HoKhau::getSoHoKhau,
             Comparator.nullsLast(String::compareTo)));
@@ -226,7 +229,7 @@ public class ThuPhiHoKhauService {
      * @return Map chứa thông tin chi tiết về tính phí
      */
     public Map<String, Object> calculateFee(Long hoKhauId, Long dotThuPhiId) {
-        HoKhau hoKhau = hoKhauRepo.findById(hoKhauId)
+        HoKhau hoKhau = hoKhauRepo.findByIdAndNgayXoaIsNull(hoKhauId)
             .orElseThrow(() -> new NotFoundException("Không tìm thấy hộ khẩu với ID = " + hoKhauId));
 
         DotThuPhi dotThuPhi = dotThuPhiRepo.findById(dotThuPhiId)
@@ -277,7 +280,7 @@ public class ThuPhiHoKhauService {
     public ThuPhiHoKhauResponseDto create(ThuPhiHoKhauRequestDto dto, Authentication auth) {
         
         // Validate household exists
-        HoKhau hoKhau = hoKhauRepo.findById(dto.getHoKhauId())
+        HoKhau hoKhau = hoKhauRepo.findByIdAndNgayXoaIsNull(dto.getHoKhauId())
             .orElseThrow(() -> new NotFoundException("Không tìm thấy hộ khẩu với ID = " + dto.getHoKhauId()));
         
         // Validate fee period exists
@@ -375,7 +378,7 @@ public class ThuPhiHoKhauService {
             return;
         }
 
-        if (!hoKhauRepo.existsById(hoKhauId)) {
+        if (!hoKhauRepo.existsByIdAndNgayXoaIsNull(hoKhauId)) {
             return;
         }
 
