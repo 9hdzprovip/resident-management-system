@@ -1,14 +1,14 @@
 # Lộ trình nâng cấp
 
-Hiện trạng: giai đoạn 0 đến 4A đã làm trên nhánh `feature/nang-cap`. Chưa thử với sandbox thật của VNPAY, mới thử bằng trang giả lập trong ứng dụng.
-Đích đến: hộ dân thanh toán online, hệ thống tự gạch nợ, kế toán chỉ xử lý ngoại lệ. Phần thanh toán dùng **VNPAY sandbox**, không cần API ngân hàng thật.
+Hiện trạng: giai đoạn 0 đến 4A đã làm trên nhánh `feature/nang-cap`. Đã thử trả tiền với sandbox thật của SePay; VNPAY mới thử bằng trang giả lập trong ứng dụng.
+Đích đến: hộ dân thanh toán online, hệ thống tự gạch nợ, kế toán chỉ xử lý ngoại lệ. Phần thanh toán dùng **sandbox của SePay** (hoặc VNPAY), không cần API ngân hàng thật.
 
 | Giai đoạn | Nội dung | Vì sao ở vị trí này | Trạng thái |
 |---|---|---|---|
 | 0 | Vá bảo mật và lỗi tính phí | Đang sai tiền và ai cũng tự tạo được ADMIN | Xong |
 | 1 | Nền tảng: migration, test, CI, nâng phiên bản | Cần có trước khi làm thanh toán | Xong |
 | 2 | Khoản phải thu (công nợ) | Chưa có thứ để gắn mã thanh toán | Xong |
-| 3 | Thanh toán online: VNPAY sandbox, IPN, đối soát | Mục tiêu chính | Xong, còn thử sandbox thật |
+| 3 | Thanh toán online: sandbox SePay hoặc VNPAY, IPN, đối soát | Mục tiêu chính | Xong, đã thử sandbox thật của SePay |
 | 4A | Cổng cư dân: người dân tự vào web nộp tiền | Dùng thẳng phần VNPAY của giai đoạn 3 | Xong code, còn thử bằng điện thoại thật |
 | 4B | Thông báo, báo cáo, nhập liệu | Dùng dữ liệu từ giai đoạn 2 và 3 | Chưa làm |
 | 5 | Mở rộng | Khi có nhu cầu thật | Chưa làm |
@@ -68,7 +68,7 @@ dot_thu_phi 1──n thu_phi_ho_khau 1──n giao_dich_thanh_toan        vnpay_
 
 ## Giai đoạn 3: Thanh toán online qua VNPAY sandbox
 
-**Đổi sang SePay (24/12/2026):** đã kích hoạt merchant VNPAY nhưng không nhận được thư chứa khoá, nên dùng Cổng thanh toán SePay, môi trường Sandbox. Đặt `KENH_ONLINE=SEPAY`; code VNPAY vẫn giữ để dùng lại khi có khoá. Đã có test tự động, **chưa thử với sandbox thật của SePay**.
+**Đổi sang SePay (24/12/2026):** đã kích hoạt merchant VNPAY nhưng không nhận được thư chứa khoá, nên dùng Cổng thanh toán SePay, môi trường Sandbox. Đặt `KENH_ONLINE=SEPAY`; code VNPAY vẫn giữ để dùng lại khi có khoá. Đã có test tự động và đã thử với sandbox thật của SePay ngày 24/12/2026: tạo đơn, trả bằng VietQR giả lập, quay về trang kết quả, gạch nợ và huỷ đơn đều chạy. IPN `ORDER_PAID` tới sau khoảng 2 giây và tự gạch nợ, không cần trang kết quả.
 
 **Đã có code và test tự động.** Phạm vi là đồ án nên chỉ chạy trên **sandbox**: không có tiền thật, không cần hợp đồng ngân hàng.
 

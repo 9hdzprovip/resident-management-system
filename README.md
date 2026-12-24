@@ -4,7 +4,7 @@
 
 - Quản lý **hộ khẩu, nhân khẩu, biến động**
 - Quản lý **đợt thu phí** (bắt buộc / tự nguyện)
-- Ghi nhận **thu phí hộ khẩu** theo từng đợt, bằng tiền mặt hoặc qua **VNPAY sandbox**
+- Ghi nhận **thu phí hộ khẩu** theo từng đợt, bằng tiền mặt hoặc qua **sandbox của SePay hoặc VNPAY**
 - **Đối soát** giao dịch
 - **Cổng cư dân**: người dân đăng nhập bằng số hộ khẩu, xem khoản phải nộp và trả qua VNPAY
 - Quản lý tài khoản, phân quyền theo vai trò (ADMIN / TỔ TRƯỞNG / KẾ TOÁN / CƯ DÂN)

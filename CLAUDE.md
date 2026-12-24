@@ -61,6 +61,6 @@ URL backend đọc từ `VITE_API_BASE_URL`, CORS đọc từ `CORS_ALLOWED_ORIG
 
 ## Kế hoạch
 
-`docs/ROADMAP.md`: giai đoạn 0 đến 4A đã có code, còn thử với sandbox VNPAY thật và giai đoạn 4B, 5. Đọc trước khi sửa phần thu phí.
+`docs/ROADMAP.md`: giai đoạn 0 đến 4A đã có code, SePay đã thử với sandbox thật, VNPAY thì chưa; còn giai đoạn 4B, 5. Đọc trước khi sửa phần thu phí.
 
 Giao diện được làm bằng skill `impeccable`, không nằm trong repo. Cách cài ở mục "Làm tiếp trên máy khác" của `README.md`.
