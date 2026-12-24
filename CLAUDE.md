@@ -9,9 +9,9 @@ Hệ thống quản lý dân cư (hộ khẩu, nhân khẩu, biến động, thu
 Backend (chạy trong `backend/`):
 
 ```bash
-psql -U postgres -d quanlydancu -f db/schema.sql   # tạo bảng, chạy một lần trên DB trống
 ./mvnw spring-boot:run                             # http://localhost:8080, Swagger: /swagger-ui/index.html
 ./mvnw package -DskipTests
+./mvnw test                                        # cần Docker đang chạy (Testcontainers)
 ./mvnw test -Dtest=TenClass#tenMethod              # một test
 ```
 
@@ -24,10 +24,9 @@ npm run build
 npm run lint       # mã gốc đang có 24 lỗi sẵn, chủ yếu rules-of-hooks
 ```
 
-- Backend cần JDK 17 hoặc 21. JDK 25 không biên dịch được với Lombok 1.18.34 (`TypeTag :: UNKNOWN`); đặt `JAVA_HOME` nếu máy mặc định bản mới hơn.
-- Repo chưa có test nào ở cả hai phía, dù `backend/README.md` nhắc tới `test/` và `docs/`.
+- Test tích hợp kế thừa `IntegrationTest`: gọi API qua MockMvc trên PostgreSQL thật, dữ liệu được dọn trước mỗi test.
 - Schema không có dữ liệu mẫu. Tạo ADMIN đầu tiên bằng `POST /api/auth/register` với `{"username","password","role":"ADMIN"}`.
-- `ddl-auto=none`: đổi entity thì phải tự sửa `backend/db/schema.sql`.
+- Schema do Flyway quản lý (`src/main/resources/db/migration`), `ddl-auto=validate`. Đổi entity thì thêm file `V<n>__*.sql` mới, không sửa file cũ. DB cũ import tay được coi là đang ở V1.
 - Phần cuối `backend/README.md` là hai bản README trộn vào nhau và đã lỗi thời. Tin code và Swagger hơn.
 
 ## Kiến trúc

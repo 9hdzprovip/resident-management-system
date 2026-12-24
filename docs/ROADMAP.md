@@ -37,7 +37,7 @@ Cột "Kiểm chứng": **chạy thử** là đã tái hiện trên API đang ch
 
 ## Giai đoạn 1: Nền tảng
 
-- **Migration:** dùng Flyway, lấy `backend/db/schema.sql` làm bản đầu. Đặt `ddl-auto=validate`.
+- **Migration:** dùng Flyway, lấy schema cũ làm bản đầu. Đặt `ddl-auto=validate`.
 - **Ràng buộc DB:** unique `(ho_khau_id, dot_thu_phi_id)`. Hiện chỉ kiểm tra trong code nên hai request đồng thời có thể ghi trùng.
 - **Test:** JUnit + Testcontainers cho công thức phí và phân quyền; Vitest cho phần validate CCCD.
 - **CI:** GitHub Actions chạy test, lint, build. ESLint hiện báo 24 lỗi, chủ yếu do `return <NoPermission/>` đứng trước `useEffect`; đưa kiểm tra quyền lên router là hết phần lớn.

@@ -18,7 +18,7 @@ Docker chỉ dùng **tuỳ chọn** cho một số máy dev nếu cần.
 ```text
 resident-management-system/
 ├── backend/                          # Spring Boot API
-│   ├── db/schema.sql                 # Schema PostgreSQL (import thủ công)
+│   ├── src/main/resources/db/migration/  # Schema (Flyway)
 │   └── src/main/java/com/example/quanlydancu/
 │       ├── config/  security/        # CORS, Swagger, JWT
 │       ├── controller/  service/  repository/
@@ -59,16 +59,13 @@ resident-management-system/
 
 ### Yêu cầu:
 
-- Java 17 hoặc 21 (Java 25 chưa build được với Lombok hiện tại)
+- Java 17 trở lên
 - Maven 3+
 - Node.js 20+ và npm
 - PostgreSQL
 ### Chuẩn bị database:
 1.	Tạo database quanlydancu trong PostgreSQL.
-2.	Import file:
-```
-backend/db/schema.sql
-```
+2.	Không cần import SQL: bảng được Flyway tạo khi backend khởi động.
 3.	Kiểm tra cấu hình DB trong:
 ```
 # backend/src/main/resources/application.properties
@@ -76,7 +73,7 @@ spring.datasource.url=jdbc:postgresql://localhost:5432/quanlydancu
 spring.datasource.username=postgres
 spring.datasource.password=123456
 
-spring.jpa.hibernate.ddl-auto=none
+spring.jpa.hibernate.ddl-auto=validate
 spring.jpa.show-sql=true
 spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
 spring.jpa.properties.hibernate.format_sql=true
@@ -112,7 +109,7 @@ Frontend dev server: http://localhost:5173.
     - Full CRUD các module thu phí (Đợt thu phí, Thu phí hộ khẩu)
 
 ### Tạo tài khoản đầu tiên
-`backend/db/schema.sql` chỉ tạo bảng, **không có dữ liệu mẫu**. Sau khi chạy backend, tạo tài khoản ADMIN:
+Database mới **không có dữ liệu mẫu**. Sau khi chạy backend, tạo tài khoản ADMIN:
 ```bash
 curl -X POST http://localhost:8080/api/auth/register \
   -H "Content-Type: application/json" \
