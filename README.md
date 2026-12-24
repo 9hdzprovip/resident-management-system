@@ -6,6 +6,7 @@
 - Quản lý **đợt thu phí** (bắt buộc / tự nguyện)
 - Ghi nhận **thu phí hộ khẩu** theo từng đợt, bằng tiền mặt hoặc qua **sandbox của SePay hoặc VNPAY**
 - **Đối soát** giao dịch
+- **Nhập** hộ khẩu, nhân khẩu từ file Excel mẫu
 - **Báo cáo** Excel (danh sách hộ, công nợ, sổ thu) và **biên lai** PDF
 - **Cổng cư dân**: người dân đăng nhập bằng số hộ khẩu, xem khoản phải nộp và trả qua VNPAY
 - Quản lý tài khoản, phân quyền theo vai trò (ADMIN / TỔ TRƯỞNG / KẾ TOÁN / CƯ DÂN)
@@ -28,6 +29,7 @@ resident-management-system/
 │       ├── entity/  enums/  dto/{request,response}/
 │       ├── payment/                  # VNPAY, đối soát
 │       ├── baocao/                   # Xuất Excel, biên lai PDF
+│       ├── nhaplieu/                 # Nhập hộ khẩu, nhân khẩu từ Excel
 │       └── exception/
 ├── frontend/                         # React + Vite
 │   └── src/
