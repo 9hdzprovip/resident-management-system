@@ -7,6 +7,8 @@ import java.util.Optional;
 public interface TaiKhoanRepository extends JpaRepository<TaiKhoan, Long> {
     Optional<TaiKhoan> findByTenDangNhap(String tenDangNhap);
     
+    boolean existsByVaiTro(String vaiTro);
+
     // Kiểm tra email có tồn tại không (trả về boolean để tránh lỗi unique result)
     boolean existsByEmail(String email);
 }

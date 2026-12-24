@@ -1,6 +1,7 @@
 package com.example.quanlydancu.config;
 
 import com.example.quanlydancu.security.JwtFilter;
+import com.example.quanlydancu.security.SecurityErrorHandler;
 import org.springframework.context.annotation.*;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.*;
@@ -22,9 +23,11 @@ import java.util.Arrays;
 public class SecurityConfig {
 
     private final JwtFilter jwtFilter;
+    private final SecurityErrorHandler errorHandler;
 
-    public SecurityConfig(JwtFilter jwtFilter) {
+    public SecurityConfig(JwtFilter jwtFilter, SecurityErrorHandler errorHandler) {
         this.jwtFilter = jwtFilter;
+        this.errorHandler = errorHandler;
     }
 
     @Bean
@@ -39,12 +42,13 @@ public class SecurityConfig {
             .csrf(AbstractHttpConfigurer::disable)
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .exceptionHandling(e -> e.authenticationEntryPoint(errorHandler).accessDeniedHandler(errorHandler))
             .authorizeHttpRequests(auth -> auth
                 // Allow CORS preflight for all endpoints
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 
                 // Auth & Swagger - public access
-                .requestMatchers("/api/auth/**").permitAll()
+                .requestMatchers("/api/auth/login").permitAll()
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
                 
                 // All other /api/** endpoints require authentication

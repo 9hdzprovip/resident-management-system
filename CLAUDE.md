@@ -25,9 +25,8 @@ npm run lint       # mã gốc đang có 24 lỗi sẵn, chủ yếu rules-of-ho
 ```
 
 - Test tích hợp kế thừa `IntegrationTest`: gọi API qua MockMvc trên PostgreSQL thật, dữ liệu được dọn trước mỗi test.
-- Schema không có dữ liệu mẫu. Tạo ADMIN đầu tiên bằng `POST /api/auth/register` với `{"username","password","role":"ADMIN"}`.
+- Cần `backend/.env` (chép từ `.env.example`) có `JWT_SECRET`, thiếu thì không khởi động. `ADMIN_PASSWORD` dùng để tạo ADMIN đầu tiên.
 - Schema do Flyway quản lý (`src/main/resources/db/migration`), `ddl-auto=validate`. Đổi entity thì thêm file `V<n>__*.sql` mới, không sửa file cũ. DB cũ import tay được coi là đang ở V1.
-- Phần cuối `backend/README.md` là hai bản README trộn vào nhau và đã lỗi thời. Tin code và Swagger hơn.
 
 ## Kiến trúc
 
@@ -50,7 +49,7 @@ npm run lint       # mã gốc đang có 24 lỗi sẵn, chủ yếu rules-of-ho
 
 **Frontend:** mỗi module có `src/api/<ten>Api.js` và `src/pages/admin/<ten>/`. Tên thư mục trang trùng với đường dẫn route, dạng kebab-case. CSS là toàn cục, nhiều trang định nghĩa lại cùng class (`.btn-add`, `.modal-overlay`), nên thứ tự import trong `AppRouter.jsx` ảnh hưởng giao diện. Đồng bộ tên chủ hộ giữa hộ khẩu và nhân khẩu, và việc tạo hộ kèm chủ hộ (có rollback), đang do `HoKhauPage`/`NhanKhauPage` làm bằng nhiều lời gọi API, không phải backend.
 
-URL backend viết cứng ở hai nơi: `src/api/apiClient.js` và `src/pages/login/LoginPage.jsx`. Danh sách CORS nằm trong `SecurityConfig`. `backend/.env.example` liệt kê `JWT_SECRET` và `CORS_ALLOWED_ORIGINS` nhưng code chưa đọc hai biến này.
+URL backend viết cứng ở hai nơi: `src/api/apiClient.js` và `src/pages/login/LoginPage.jsx`. Danh sách CORS nằm trong `SecurityConfig`.
 
 ## Kế hoạch
 

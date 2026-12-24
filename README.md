@@ -66,22 +66,12 @@ resident-management-system/
 ### Chuẩn bị database:
 1.	Tạo database quanlydancu trong PostgreSQL.
 2.	Không cần import SQL: bảng được Flyway tạo khi backend khởi động.
-3.	Kiểm tra cấu hình DB trong:
-```
-# backend/src/main/resources/application.properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/quanlydancu
-spring.datasource.username=postgres
-spring.datasource.password=123456
-
-spring.jpa.hibernate.ddl-auto=validate
-spring.jpa.show-sql=true
-spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
-spring.jpa.properties.hibernate.format_sql=true
-```
+3.	Nếu tài khoản PostgreSQL khác `postgres/123456`, sửa trong `backend/.env` (tạo ở bước dưới).
 
 ### Start backend
 ```
 cd backend
+cp .env.example .env    # rồi điền JWT_SECRET và ADMIN_PASSWORD
 mvn spring-boot:run
 # hoặc ./mvnw spring-boot:run nếu dùng wrapper
 ```
@@ -108,14 +98,8 @@ Frontend dev server: http://localhost:5173.
     - Chỉ được xem Hộ khẩu / Nhân khẩu
     - Full CRUD các module thu phí (Đợt thu phí, Thu phí hộ khẩu)
 
-### Tạo tài khoản đầu tiên
-Database mới **không có dữ liệu mẫu**. Sau khi chạy backend, tạo tài khoản ADMIN:
-```bash
-curl -X POST http://localhost:8080/api/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"username":"admin","password":"admin123","role":"ADMIN"}'
-```
-> ⚠️ Endpoint này đang mở công khai, ai cũng tạo được ADMIN. Không đưa lên mạng trước khi xử lý mục 0.1 trong [docs/ROADMAP.md](docs/ROADMAP.md).
+### Tài khoản đầu tiên
+Database mới không có dữ liệu mẫu. Đặt `ADMIN_PASSWORD` trong `backend/.env`, backend tự tạo tài khoản ADMIN khi khởi động nếu chưa có. Các tài khoản khác do ADMIN tạo trong trang Tài khoản.
 
 ## Tài liệu tham khảo
 - [docs/ROADMAP.md](docs/ROADMAP.md): lộ trình nâng cấp

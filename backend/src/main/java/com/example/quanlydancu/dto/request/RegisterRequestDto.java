@@ -25,6 +25,7 @@ public class RegisterRequestDto {
     private String password;
 
     @NotBlank(message = "Vai trò (ADMIN, TOTRUONG, KETOAN) không được để trống")
+    @Pattern(regexp = "ADMIN|TOTRUONG|KETOAN", message = "Vai trò phải là ADMIN, TOTRUONG hoặc KETOAN")
     @JsonProperty("role")
     private String role;
 

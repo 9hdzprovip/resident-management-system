@@ -83,3 +83,6 @@ docker/
 /backend/test/
 /backend/docs/
 /backend/queries/
+
+# Khoá bí mật
+.env

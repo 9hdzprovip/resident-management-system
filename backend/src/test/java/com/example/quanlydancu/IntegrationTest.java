@@ -25,7 +25,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Chạy cả ứng dụng trên PostgreSQL thật (Testcontainers), dữ liệu được dọn trước mỗi test. */
-@SpringBootTest
+@SpringBootTest(properties = {
+        "app.jwt.secret=a2hvYS1jaGktZHVuZy1jaG8tdGVzdC1raG9uZy1kdW5nLXRoYXQtMTIzNDU2",
+        "app.admin.password=mat-khau-test"})
 @AutoConfigureMockMvc
 public abstract class IntegrationTest {
 
