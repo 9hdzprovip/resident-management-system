@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { xuatSoThu } from "../../../api/baoCaoApi";
 import { getDoiSoat, kiemTraGiaoDich } from "../../../api/thanhToanApi";
 import DataTable from "../../../components/ui/DataTable";
+import DownloadButton from "../../../components/ui/DownloadButton";
 import EmptyState from "../../../components/ui/EmptyState";
 import ErrorAlert from "../../../components/ui/ErrorAlert";
 import Field from "../../../components/ui/Field";
@@ -118,6 +120,9 @@ function DoiSoatPage() {
           <Icon name="refresh" />
           Làm mới
         </button>
+        <DownloadButton onDownload={() => xuatSoThu(tuNgay, denNgay)} disabled={!tuNgay || !denNgay}>
+          Xuất sổ thu
+        </DownloadButton>
       </PageHeader>
 
       <div className="date-range">

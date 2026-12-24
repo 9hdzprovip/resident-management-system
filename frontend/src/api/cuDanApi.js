@@ -1,4 +1,5 @@
 import apiClient from "./apiClient";
+import { taiTep } from "./taiTep";
 
 /** Hộ gắn với tài khoản đang đăng nhập: {soHoKhau, tenChuHo, diaChi} */
 export const getHoCuaToi = async () => {
@@ -25,3 +26,6 @@ export const kiemTraGiaoDichCuaToi = async (maGiaoDich) => {
   const response = await apiClient.post(`/cu-dan/giao-dich/${encodeURIComponent(maGiaoDich)}/kiem-tra`);
   return response.data;
 };
+
+/** Biên lai PDF của khoản hộ mình đã nộp */
+export const taiBienLaiCuaToi = (khoanId) => taiTep(`/cu-dan/khoan-thu/${khoanId}/bien-lai`);

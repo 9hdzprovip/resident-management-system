@@ -104,6 +104,11 @@
   color: var(--wall-ink);
 }
 
+.resident-history .btn {
+  justify-self: start;
+  margin-left: -10px;
+}
+
 .resident-paid {
   display: flex;
   align-items: center;
