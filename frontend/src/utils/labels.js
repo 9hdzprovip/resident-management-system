@@ -7,6 +7,11 @@ export const ROLE_LABELS = {
   CU_DAN: "Cư dân",
 };
 
+export const CHU_HO = "Chủ hộ";
+
+/** Các quan hệ với chủ hộ mà giao diện cho chọn */
+export const QUAN_HE = [CHU_HO, "Vợ/Chồng", "Con", "Bố/Mẹ", "Khác"];
+
 export const RESIDENCY = {
   THUONG_TRU: { label: "Thường trú", icon: "home", tone: "blue" },
   TAM_TRU: { label: "Tạm trú", icon: "arrowIn", tone: "green" },
