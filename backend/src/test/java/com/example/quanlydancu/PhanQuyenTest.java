@@ -33,6 +33,11 @@ class PhanQuyenTest extends IntegrationTest {
             "POST,   /api/ho-khau/999/tai-khoan, ADMIN",
             "GET,    /api/cu-dan/ho,           CU_DAN",
             "GET,    /api/cu-dan/khoan-thu,    CU_DAN",
+            "GET,    /api/cu-dan/khoan-thu/999/bien-lai, CU_DAN",
+            "GET,    /api/bao-cao/ho-khau,     ADMIN TOTRUONG KETOAN",
+            "GET,    /api/bao-cao/cong-no,     ADMIN TOTRUONG KETOAN",
+            "GET,    /api/bao-cao/so-thu?tuNgay=2026-01-01&denNgay=2026-01-31, ADMIN KETOAN",
+            "GET,    /api/thu-phi-ho-khau/999/bien-lai, ADMIN KETOAN",
             "POST,   /api/cu-dan/khoan-thu/999/thanh-toan, CU_DAN",
             "POST,   /api/cu-dan/giao-dich/999/kiem-tra,   CU_DAN",
     })

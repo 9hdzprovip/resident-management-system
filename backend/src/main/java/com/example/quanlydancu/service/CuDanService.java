@@ -1,5 +1,6 @@
 package com.example.quanlydancu.service;
 
+import com.example.quanlydancu.baocao.BienLaiService;
 import com.example.quanlydancu.dto.response.CuDanGiaoDichDto;
 import com.example.quanlydancu.dto.response.CuDanHoDto;
 import com.example.quanlydancu.dto.response.CuDanKhoanThuDto;
@@ -38,6 +39,7 @@ public class CuDanService {
     private final ThuPhiHoKhauRepository thuPhiRepo;
     private final GiaoDichThanhToanRepository giaoDichRepo;
     private final ThanhToanOnlineService thanhToan;
+    private final BienLaiService bienLai;
 
     public CuDanHoDto ho(Authentication auth) {
         HoKhau ho = hoCuaToi(auth);
@@ -54,13 +56,13 @@ public class CuDanService {
     }
 
     public ThanhToanOnlineService.KetQuaTao thanhToan(Long khoanId, boolean taoMoi, String ip, Authentication auth) {
-        Long hoId = hoCuaToi(auth).getId();
-        // Chỉ kiểm tra tồn tại, không nạp entity, để bước khoá dòng phía sau đọc trạng thái mới nhất
-        if (!thuPhiRepo.existsByIdAndHoKhauIdAndTrangThaiNotAndDotThuPhiLoai(
-                khoanId, hoId, TrangThaiThuPhi.DA_HUY, LoaiThuPhi.BAT_BUOC)) {
-            throw new NotFoundException("Không tìm thấy khoản thu " + khoanId);
-        }
+        kiemTraKhoanCuaToi(khoanId, auth);
         return thanhToan.taoChoKhoan(khoanId, taoMoi, ip, auth.getName());
+    }
+
+    public byte[] bienLai(Long khoanId, Authentication auth) {
+        kiemTraKhoanCuaToi(khoanId, auth);
+        return bienLai.taoPdf(khoanId);
     }
 
     public CuDanGiaoDichDto kiemTra(String maGiaoDich, Authentication auth) {
@@ -69,6 +71,14 @@ public class CuDanService {
             throw new NotFoundException("Không tìm thấy giao dịch " + maGiaoDich);
         }
         return CuDanGiaoDichDto.tu(thanhToan.kiemTra(maGiaoDich));
+    }
+
+    /** Chỉ kiểm tra tồn tại, không nạp entity, để bước khoá dòng phía sau đọc trạng thái mới nhất. */
+    private void kiemTraKhoanCuaToi(Long khoanId, Authentication auth) {
+        if (!thuPhiRepo.existsByIdAndHoKhauIdAndTrangThaiNotAndDotThuPhiLoai(
+                khoanId, hoCuaToi(auth).getId(), TrangThaiThuPhi.DA_HUY, LoaiThuPhi.BAT_BUOC)) {
+            throw new NotFoundException("Không tìm thấy khoản thu " + khoanId);
+        }
     }
 
     /**

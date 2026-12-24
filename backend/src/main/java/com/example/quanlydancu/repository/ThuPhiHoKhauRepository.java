@@ -31,6 +31,14 @@ public interface ThuPhiHoKhauRepository extends JpaRepository<ThuPhiHoKhau, Long
             """)
     List<ThuPhiHoKhau> khoanBatBuocCuaHo(Long hoKhauId);
 
+    /** Khoản đã chốt mà chưa nộp của các hộ chưa xoá, dùng cho báo cáo công nợ. */
+    @Query("""
+            SELECT t FROM ThuPhiHoKhau t JOIN FETCH t.hoKhau h JOIN FETCH t.dotThuPhi d
+            WHERE t.trangThai = 'CHUA_NOP' AND t.tongPhi > 0 AND h.ngayXoa IS NULL
+            ORDER BY h.soHoKhau, d.ngayBatDau, t.id
+            """)
+    List<ThuPhiHoKhau> khoanConNo();
+
     /** Khoá dòng để tiền mặt và IPN không cùng lúc đổi trạng thái một khoản. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT t FROM ThuPhiHoKhau t WHERE t.id = :id")
