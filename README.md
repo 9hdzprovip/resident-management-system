@@ -4,7 +4,8 @@
 
 - Quản lý **hộ khẩu, nhân khẩu, biến động**
 - Quản lý **đợt thu phí** (bắt buộc / tự nguyện)
-- Ghi nhận **thu phí hộ khẩu** theo từng đợt
+- Ghi nhận **thu phí hộ khẩu** theo từng đợt, bằng tiền mặt hoặc qua **VNPAY sandbox**
+- **Đối soát** giao dịch
 - Quản lý tài khoản, phân quyền theo vai trò (ADMIN / TỔ TRƯỞNG / KẾ TOÁN)
 
 Backend viết bằng **Spring Boot**, frontend là **React + Vite**.  
@@ -23,6 +24,7 @@ resident-management-system/
 │       ├── config/  security/        # CORS, Swagger, JWT
 │       ├── controller/  service/  repository/
 │       ├── entity/  enums/  dto/{request,response}/
+│       ├── payment/                  # VNPAY, đối soát
 │       └── exception/
 ├── frontend/                         # React + Vite
 │   └── src/
@@ -32,7 +34,8 @@ resident-management-system/
 │       ├── router/                   # AppRouter, ProtectedRoute
 │       └── pages/
 │           ├── login/
-│           └── admin/{dashboard,ho-khau,nhan-khau,bien-dong,dot-thu-phi,thu-phi-ho-khau,tai-khoan}/
+│           └── admin/{dashboard,ho-khau,nhan-khau,bien-dong,dot-thu-phi,thu-phi-ho-khau,
+│                  thanh-toan,doi-soat,tai-khoan}/
 ├── docs/ROADMAP.md                   # Lộ trình nâng cấp
 ├── CLAUDE.md                         # Hướng dẫn cho Claude Code
 └── README.md
@@ -91,6 +94,14 @@ cp backend/.env.example backend/.env    # rồi điền JWT_SECRET và ADMIN_PAS
 docker compose up -d --build
 ```
 Mở http://localhost:8088.
+
+## Thử thanh toán VNPAY
+Chọn một trong hai cách trong `backend/.env`, rồi khởi động lại backend:
+
+- **Giả lập, không cần đăng ký:** đặt `VNPAY_GIA_LAP=true`. Không bật khi đưa lên mạng.
+- **Sandbox của VNPAY:** đăng ký tại https://sandbox.vnpayment.vn/devreg/, điền `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` nhận qua email. Thẻ thử có trong [docs/ROADMAP.md](docs/ROADMAP.md).
+
+Vào trang Thu Phí Hộ Khẩu, chọn một đợt bắt buộc, bấm "VNPAY" ở hộ chưa nộp. Kết quả xem ở trang Đối Soát.
 
 ## Kiểm thử
 ```

@@ -33,14 +33,17 @@ npm test           # Vitest; một file: npx vitest run src/utils/cccd.test.js
 
 **Phân quyền** nằm ở `@PreAuthorize("hasAnyAuthority(...)")` trên từng method của controller; `SecurityConfig` chỉ yêu cầu đăng nhập. Vai trò là chuỗi `ADMIN`, `TOTRUONG` (sửa hộ/nhân khẩu), `KETOAN` (sửa thu phí), không có tiền tố `ROLE_`. Vai trò lấy từ claim `role` trong JWT, không đọc lại DB. Frontend kiểm tra vai trò lần nữa bằng `localStorage.role`: `RequireRole` trong `AppRouter`, menu trong `AdminLayout`, và cờ `canEdit` ở từng trang, nên đổi quyền phải sửa cả hai phía.
 
-**Nhân khẩu kéo theo phí và nhật ký.** `NhanKhauService` là trung tâm: thay đổi nhân khẩu sẽ gọi `BienDongService.log(...)` và `ThuPhiHoKhauService.recalculateForHousehold(...)`. Thêm thao tác mới làm đổi số người trong hộ thì phải gọi cả hai.
+**Nhật ký:** thao tác làm đổi nhân khẩu hoặc hộ khẩu phải gọi `BienDongService.log(...)`.
 
 **Mô hình thu phí:**
-- `thu_phi_ho_khau` chỉ có bản ghi khi hộ đã nộp (`DA_NOP`). `CHUA_NOP` không được lưu, chỉ được dựng khi gọi `/overview`. Vì vậy `recalculateForHousehold` thực tế gần như không cập nhật gì.
-- `BAT_BUOC`: `soNguoi × dinhMuc × soThang`, `soThang` đếm theo tháng lịch gồm cả hai đầu. Client không được gửi `tongPhi`.
-- `TU_NGUYEN`: client bắt buộc gửi `tongPhi`; `dinhMuc` luôn bằng 0.
-- Mỗi hộ một bản ghi cho mỗi đợt, có unique index ở DB.
-- Số người tính phí đến từ `NhanKhauRepository.countActiveMembers`.
+- `thu_phi_ho_khau` là **khoản phải thu**, số tiền được chốt lúc tạo (phát hành đợt, thu tiền mặt hoặc tạo giao dịch VNPAY). Nhân khẩu đổi sau đó không làm đổi khoản đã chốt. Hộ chưa có khoản thì `/overview` dựng dòng `CHUA_NOP` tạm tính, `id` là null.
+- `giao_dich_thanh_toan` ghi mọi lần trả tiền. `GhiNhanThanhToanService` là nơi duy nhất được chuyển khoản sang `DA_NOP`/`NOP_THUA`.
+- Xoá khoản thu là chuyển sang `DA_HUY`. Truy vấn khoản phải loại `DA_HUY` (các hàm `...TrangThaiNot`). Mỗi hộ chỉ có một khoản chưa hủy cho mỗi đợt, có unique index ở DB.
+- `BAT_BUOC`: `soNguoi × dinhMuc × soThang`, làm tròn về đồng, `soThang` đếm theo tháng lịch gồm cả hai đầu. Client không được gửi `tongPhi`.
+- `TU_NGUYEN`: client bắt buộc gửi `tongPhi`; `dinhMuc` luôn bằng 0; không trả online được.
+- Số người tính phí đến từ các truy vấn đếm trong `NhanKhauRepository`.
+
+**VNPAY** nằm ở package `payment`. IPN và `querydr` cùng đi qua `ThanhToanVnpayService.xuLyKetQua`; trang ReturnURL ở frontend chỉ hỏi kết quả, không gạch nợ. Mọi thời điểm gửi VNPAY theo GMT+7. `VNPAY_GIA_LAP=true` bật trang giả lập để thử không cần tài khoản sandbox (test cũng dùng chế độ này).
 
 **Entity giữ khoá ngoại hai kiểu.** `NhanKhau` và `BienDong` ghi qua trường `Long hoKhauId`, còn quan hệ `hoKhau` là chỉ đọc (`insertable = false`). `ThuPhiHoKhau` thì dùng quan hệ thật.
 
@@ -56,4 +59,4 @@ URL backend đọc từ `VITE_API_BASE_URL`, CORS đọc từ `CORS_ALLOWED_ORIG
 
 ## Kế hoạch
 
-`docs/ROADMAP.md` liệt kê lỗi đã biết (giai đoạn 0) và thiết kế thanh toán qua VNPAY sandbox (không dùng API ngân hàng thật). Đọc trước khi sửa phần thu phí.
+`docs/ROADMAP.md`: giai đoạn 0 đến 3 đã làm, còn thử với sandbox VNPAY thật và giai đoạn 4, 5. Đọc trước khi sửa phần thu phí.

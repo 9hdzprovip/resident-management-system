@@ -1,22 +1,24 @@
 # Lộ trình nâng cấp
 
-Hiện trạng: Spring Boot 3.3.5 + React 19 + PostgreSQL, chưa có test, thu phí ghi nhận thủ công.
+Hiện trạng: giai đoạn 0 đến 3 đã làm trên nhánh `feature/nang-cap`. Chưa thử với sandbox thật của VNPAY, mới thử bằng trang giả lập trong ứng dụng.
 Đích đến: hộ dân thanh toán online, hệ thống tự gạch nợ, kế toán chỉ xử lý ngoại lệ. Phần thanh toán dùng **VNPAY sandbox**, không cần API ngân hàng thật.
 
-| Giai đoạn | Nội dung | Vì sao ở vị trí này |
-|---|---|---|
-| 0 | Vá bảo mật và lỗi tính phí | Đang sai tiền và ai cũng tự tạo được ADMIN |
-| 1 | Nền tảng: migration, test, CI, nâng phiên bản | Cần có trước khi làm thanh toán |
-| 2 | Khoản phải thu (công nợ) | Chưa có thứ để gắn mã thanh toán |
-| 3 | Thanh toán online: VNPAY sandbox, IPN, đối soát | Mục tiêu chính |
-| 4 | Thông báo, cổng cư dân, báo cáo | Dùng dữ liệu từ giai đoạn 2 và 3 |
-| 5 | Mở rộng | Khi có nhu cầu thật |
+| Giai đoạn | Nội dung | Vì sao ở vị trí này | Trạng thái |
+|---|---|---|---|
+| 0 | Vá bảo mật và lỗi tính phí | Đang sai tiền và ai cũng tự tạo được ADMIN | Xong |
+| 1 | Nền tảng: migration, test, CI, nâng phiên bản | Cần có trước khi làm thanh toán | Xong |
+| 2 | Khoản phải thu (công nợ) | Chưa có thứ để gắn mã thanh toán | Xong |
+| 3 | Thanh toán online: VNPAY sandbox, IPN, đối soát | Mục tiêu chính | Xong, còn thử sandbox thật |
+| 4 | Thông báo, cổng cư dân, báo cáo | Dùng dữ liệu từ giai đoạn 2 và 3 | Chưa làm |
+| 5 | Mở rộng | Khi có nhu cầu thật | Chưa làm |
 
 Giai đoạn 0, 1, 2 là điều kiện bắt buộc của giai đoạn 3.
 
 ---
 
 ## Giai đoạn 0: Vá gấp
+
+**Đã xong.** Bảng dưới mô tả lỗi trước khi sửa.
 
 Cột "Kiểm chứng": **chạy thử** là đã tái hiện trên API đang chạy, **đọc code** là chưa chạy thử.
 
@@ -37,6 +39,8 @@ Cột "Kiểm chứng": **chạy thử** là đã tái hiện trên API đang ch
 
 ## Giai đoạn 1: Nền tảng
 
+**Đã xong**, trừ phân trang (truy vấn N+1 đã gộp). Các mục dưới mô tả hiện trạng trước khi làm. Chưa lên Spring Boot 4.x.
+
 - **Migration:** dùng Flyway, lấy schema cũ làm bản đầu. Đặt `ddl-auto=validate`.
 - **Ràng buộc DB:** unique `(ho_khau_id, dot_thu_phi_id)`. Hiện chỉ kiểm tra trong code nên hai request đồng thời có thể ghi trùng.
 - **Test:** JUnit + Testcontainers cho công thức phí và phân quyền; Vitest cho phần validate CCCD.
@@ -49,28 +53,23 @@ Cột "Kiểm chứng": **chạy thử** là đã tái hiện trên API đang ch
 
 ## Giai đoạn 2: Khoản phải thu
 
-Hiện `thu_phi_ho_khau` chỉ có bản ghi **sau khi** hộ đã nộp, còn "chưa nộp" được tính tạm khi xem tổng quan. Muốn thanh toán online thì số tiền phải được chốt và có mã trước khi thu.
+**Đã xong.** Dùng luôn bảng `thu_phi_ho_khau` làm khoản phải thu, không tạo bảng mới.
 
 ```text
-dot_thu_phi 1──n khoan_phai_thu 1──n giao_dich_thanh_toan
-                                          │
-                         webhook_su_kien ─┘ (bản gốc VNPAY gửi về)
+dot_thu_phi 1──n thu_phi_ho_khau 1──n giao_dich_thanh_toan        vnpay_ipn (bản gốc VNPAY gửi về)
 ```
 
-| Bảng | Cột chính |
-|---|---|
-| `khoan_phai_thu` | hộ, đợt, `so_tien` (số nguyên VND), `ma_thanh_toan` unique, `han_nop`, `trang_thai` |
-| `giao_dich_thanh_toan` | khoản phải thu, `kenh` (TIEN_MAT, VNPAY), `ma_giao_dich` (là `vnp_TxnRef`), số tiền, trạng thái, thời điểm; unique `(kenh, ma_giao_dich)` |
-| `webhook_su_kien` | kênh, payload gốc, chữ ký hợp lệ hay không, trạng thái xử lý, lỗi |
-
-- Trạng thái: `CHUA_NOP → NOP_THIEU → DA_NOP`, thêm `NOP_THUA`, `DA_HUY`.
-- Nút "Phát hành" trên đợt thu tạo khoản phải thu cho mọi hộ và **chốt số tiền**. Nhân khẩu đổi sau đó thì tạo khoản điều chỉnh, không sửa khoản cũ.
-- Thu tiền mặt cũng đi qua `giao_dich_thanh_toan` để chỉ có một nguồn số liệu.
-- Không xoá giao dịch. Ghi sai thì tạo giao dịch đảo.
+- Trạng thái khoản: `CHUA_NOP`, `DA_NOP`, `NOP_THUA`, `DA_HUY`. Không có nộp thiếu vì VNPAY luôn thu đủ số tiền.
+- Nút "Phát hành đợt thu" tạo khoản cho mọi hộ có nhân khẩu và **chốt số tiền**. Nhân khẩu đổi sau đó không làm đổi khoản; muốn tính lại thì hủy khoản rồi phát hành lại.
+- Thu tiền mặt cũng ghi vào `giao_dich_thanh_toan` để chỉ có một nguồn số liệu.
+- Xoá khoản thu là chuyển sang `DA_HUY`, không mất dòng nào. Khoản đã trả online thì không hủy được.
+- Chỉ đợt **bắt buộc** phát hành và trả online được.
 
 ## Giai đoạn 3: Thanh toán online qua VNPAY sandbox
 
-Phạm vi là đồ án nên chỉ chạy trên **sandbox**: không có tiền thật, không cần hợp đồng ngân hàng. Code viết sau một interface để sau này đổi sang kênh thật mà không sửa nghiệp vụ.
+**Đã có code và test tự động.** Phạm vi là đồ án nên chỉ chạy trên **sandbox**: không có tiền thật, không cần hợp đồng ngân hàng.
+
+Chưa đăng ký sandbox thì đặt `VNPAY_GIA_LAP=true` trong `backend/.env`: ứng dụng tự đóng vai VNPAY, có trang chọn kết quả và gửi IPN có chữ ký. Ai mở được trang này đều tự xác nhận được thanh toán, nên không bật khi đưa lên mạng.
 
 ### Chuẩn bị
 
@@ -123,18 +122,20 @@ VNPAY dừng khi nhận `00` hoặc `02`; các mã khác bị gọi lại, tối
 
 ```text
 com.example.quanlydancu.payment
-├── PaymentGateway            # createPaymentUrl, verifyCallback, queryStatus
-├── VnpayGateway
-├── PaymentController         # tạo URL, xem trạng thái
-├── VnpayIpnController        # permitAll, bảo vệ bằng chữ ký
-└── PaymentReconcileJob       # hỏi lại các giao dịch chờ bằng querydr
+├── VnpayGateway             # tạo URL, kiểm tra chữ ký, querydr
+├── ThanhToanVnpayService    # tạo giao dịch, xử lý kết quả
+├── GhiNhanThanhToanService  # nơi duy nhất chuyển khoản sang đã nộp
+├── ThanhToanController      # các endpoint bên dưới
+├── DoiSoatJob               # 5 phút một lần, hỏi lại giao dịch còn chờ
+└── GiaLapVnpayController    # chỉ có khi VNPAY_GIA_LAP=true
 ```
 
 | Endpoint | Quyền |
 |---|---|
-| `POST /api/khoan-phai-thu/{id}/thanh-toan` | ADMIN, KETOAN |
-| `GET /api/khoan-phai-thu/{id}/trang-thai` | Mọi vai trò |
-| `GET /api/payments/vnpay/ipn` | Công khai, kiểm tra chữ ký |
+| `POST /api/dot-thu-phi/{id}/phat-hanh` | ADMIN, KETOAN |
+| `POST /api/thanh-toan/vnpay` | ADMIN, KETOAN |
+| `POST /api/thanh-toan/{maGiaoDich}/kiem-tra` | ADMIN, KETOAN |
+| `GET /api/thanh-toan/vnpay/ipn` | Công khai, kiểm tra chữ ký |
 | `GET /api/doi-soat?tuNgay=&denNgay=` | ADMIN, KETOAN |
 
 ### Chỗ dễ sai
@@ -143,19 +144,14 @@ com.example.quanlydancu.payment
 - `vnp_TxnRef` không được trùng trong ngày. Mỗi lần bấm thanh toán tạo một mã mới, không dùng thẳng id khoản thu.
 - `vnp_CreateDate` và `vnp_ExpireDate` theo GMT+7. Chỉ định `Asia/Ho_Chi_Minh`, đừng dùng giờ máy chủ.
 - Không gạch nợ ở ReturnURL, vì người dùng có thể đóng trình duyệt hoặc sửa URL.
-- `validatePaymentDate` đang từ chối ngày thu ngoài đợt. Đã thanh toán thành công thì phải ghi nhận và đánh dấu nộp trễ.
-- `create()` cần người dùng đăng nhập, IPN thì không có. Tách phần ghi nhận thanh toán ra khỏi `Authentication`.
 - Hai giao dịch cùng thành công cho một khoản: ghi cả hai, chuyển `NOP_THUA`, kế toán xử lý.
 - `vnp_OrderInfo` không chứa họ tên hay CCCD.
 
-### Thứ tự làm
+### Việc còn lại
 
-1. `PaymentGateway` với bản giả lập, chạy trọn luồng trên máy.
-2. `VnpayGateway`: tạo URL, kiểm tra chữ ký, có unit test với bộ tham số mẫu.
-3. IPN và trang kết quả, thử qua tunnel với cả 5 thẻ ở trên.
-4. Job `querydr` và màn hình đối soát.
-
-**Xong khi:** thẻ thành công thì khoản chuyển "Đã nộp"; bốn thẻ lỗi thì vẫn "Chưa nộp"; gọi lại một IPN 10 lần chỉ ghi một giao dịch; sửa một ký tự trong URL thì trả `97`; tắt tunnel thì job vẫn gạch nợ được.
+1. Đăng ký sandbox, điền `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, đặt `VNPAY_GIA_LAP=false`.
+2. Thử cả 5 thẻ ở trên: thẻ thành công thì khoản chuyển "Đã nộp", bốn thẻ lỗi thì vẫn "Chưa nộp".
+3. Mở tunnel để nhận IPN thật (`https://<tunnel>/api/thanh-toan/vnpay/ipn`), rồi tắt tunnel và kiểm tra `querydr` vẫn gạch nợ được.
 
 ### Tuỳ chọn: dùng thật sau này
 
