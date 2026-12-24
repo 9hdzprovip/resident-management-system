@@ -3,7 +3,9 @@ package com.example.quanlydancu.repository;
 import com.example.quanlydancu.entity.GiaoDichThanhToan;
 import com.example.quanlydancu.enums.KenhThanhToan;
 import com.example.quanlydancu.enums.TrangThaiGiaoDich;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.LocalDateTime;
@@ -15,6 +17,11 @@ public interface GiaoDichThanhToanRepository extends JpaRepository<GiaoDichThanh
     List<GiaoDichThanhToan> findByThuPhiId(Long thuPhiId);
 
     Optional<GiaoDichThanhToan> findByKenhAndMaGiaoDich(KenhThanhToan kenh, String maGiaoDich);
+
+    /** Khoá dòng để IPN gửi trùng cùng lúc chỉ được xử lý một lần. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT g FROM GiaoDichThanhToan g WHERE g.kenh = :kenh AND g.maGiaoDich = :ma")
+    Optional<GiaoDichThanhToan> khoaTheoMa(KenhThanhToan kenh, String ma);
 
     boolean existsByThuPhiDotThuPhiId(Long dotThuPhiId);
 
