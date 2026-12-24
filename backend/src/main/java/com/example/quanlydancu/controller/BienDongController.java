@@ -1,6 +1,7 @@
 package com.example.quanlydancu.controller;
 
 import com.example.quanlydancu.dto.response.BienDongResponseDto;
+import com.example.quanlydancu.dto.response.TrangDto;
 import com.example.quanlydancu.service.BienDongService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -23,12 +24,14 @@ public class BienDongController {
 
     @GetMapping
     @PreAuthorize("hasAnyAuthority('ADMIN','TOTRUONG','KETOAN')")
-    @Operation(summary = "Lấy danh sách biến động dạng log thuần văn bản")
+    @Operation(summary = "Nhật ký biến động theo trang, mới nhất trước")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Lấy danh sách thành công")
     })
-    public ResponseEntity<List<BienDongResponseDto>> getAll() {
-        return ResponseEntity.ok(bienDongService.getAllDto());
+    public ResponseEntity<TrangDto<BienDongResponseDto>> getTrang(
+            @RequestParam(defaultValue = "1") int trang,
+            @RequestParam(defaultValue = "20") int kichThuoc) {
+        return ResponseEntity.ok(bienDongService.getTrang(trang, kichThuoc));
     }
 
     @GetMapping("/{id}")

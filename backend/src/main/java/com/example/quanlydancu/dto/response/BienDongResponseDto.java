@@ -41,4 +41,10 @@ public class BienDongResponseDto {
     @JsonProperty("nhanKhauId")
     @Schema(description = "ID nhân khẩu liên quan (có thể null)")
     private Long nhanKhauId;
+
+    @Schema(description = "Số hộ khẩu, có cả khi hộ đã xoá", example = "HK001")
+    private String soHoKhau;
+
+    @Schema(description = "Họ tên nhân khẩu, có cả khi đã xoá", example = "Nguyễn Văn A")
+    private String tenNhanKhau;
 }

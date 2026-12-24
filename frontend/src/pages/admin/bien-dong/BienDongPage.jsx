@@ -1,7 +1,5 @@
 import { useState, useEffect } from "react";
-import { getAllBienDong } from "../../../api/bienDongApi";
-import { getAllHoKhau } from "../../../api/hoKhauApi";
-import { getAllNhanKhau } from "../../../api/nhanKhauApi";
+import { getBienDong } from "../../../api/bienDongApi";
 import DataTable from "../../../components/ui/DataTable";
 import EmptyState from "../../../components/ui/EmptyState";
 import ErrorAlert from "../../../components/ui/ErrorAlert";
@@ -15,75 +13,69 @@ import { apiErrorMessage } from "../../../utils/apiError";
 import "./BienDongPage.css";
 
 function BienDongPage() {
-  const [bienDongs, setBienDongs] = useState([]);
-  const [hoKhaus, setHoKhaus] = useState([]);
-  const [nhanKhaus, setNhanKhaus] = useState([]);
+  // Đổi trang hoặc bấm Làm mới đều tạo object mới nên effect chạy lại
+  const [yeuCau, setYeuCau] = useState({ trang: 1 });
+  const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    loadAllData();
-  }, []);
+    let boQua = false; // bấm chuyển trang nhanh thì chỉ lấy kết quả của lần cuối
+    getBienDong(yeuCau.trang)
+      .then((kq) => {
+        if (boQua) return;
+        setData(kq);
+        setError("");
+      })
+      .catch((err) => !boQua && setError(apiErrorMessage(err, "Không thể tải danh sách biến động")))
+      .finally(() => !boQua && setLoading(false));
+    return () => {
+      boQua = true;
+    };
+  }, [yeuCau]);
 
-  const loadAllData = async () => {
-    try {
-      setLoading(true);
-      setError("");
-      const [bienDongData, hoKhauData, nhanKhauData] = await Promise.all([
-        getAllBienDong(),
-        getAllHoKhau(),
-        getAllNhanKhau(),
-      ]);
-      setBienDongs(bienDongData || []);
-      setHoKhaus(hoKhauData || []);
-      setNhanKhaus(nhanKhauData || []);
-    } catch (err) {
-      setError(apiErrorMessage(err, "Không thể tải danh sách biến động"));
-    } finally {
-      setLoading(false);
-    }
+  const tai = (trang) => {
+    setLoading(true);
+    setYeuCau({ trang });
   };
-
-  const getSoHoKhau = (hoKhauId) => hoKhaus.find((hk) => hk.id === hoKhauId)?.soHoKhau;
-  const getTenNhanKhau = (nhanKhauId) => nhanKhaus.find((nk) => nk.id === nhanKhauId)?.hoTen || "-";
+  const taiLai = () => tai(yeuCau.trang);
 
   const columns = [
     { header: "Giờ", className: "muted nowrap", cell: (bd) => formatTime(bd.thoiGian) },
     { header: "Loại biến động", className: "strong nowrap", cell: (bd) => CHANGE_LABELS[bd.loai] || bd.loai },
     { header: "Nội dung", className: "change-content", cell: (bd) => bd.noiDung || "-" },
-    { header: "Hộ khẩu", cell: (bd) => <HouseholdNumber number={getSoHoKhau(bd.hoKhauId)} /> },
-    { header: "Nhân khẩu", cell: (bd) => getTenNhanKhau(bd.nhanKhauId) },
+    { header: "Hộ khẩu", cell: (bd) => <HouseholdNumber number={bd.soHoKhau} /> },
+    { header: "Nhân khẩu", cell: (bd) => bd.tenNhanKhau || "-" },
     { header: "Người thực hiện", className: "muted", cell: (bd) => bd.nguoiThucHien || "-" },
   ];
 
   return (
     <div className="page">
-      <PageHeader title="Biến động" meta={!loading && `${formatNumber(bienDongs.length)} lần thay đổi được ghi lại`}>
-        <button type="button" className="btn btn-secondary" onClick={loadAllData} disabled={loading}>
+      <PageHeader title="Biến động" meta={data && `${formatNumber(data.tongSo)} lần thay đổi được ghi lại`}>
+        <button type="button" className="btn btn-secondary" onClick={taiLai} disabled={loading}>
           <Icon name="refresh" />
           Làm mới
         </button>
       </PageHeader>
 
-      <ErrorAlert message={error} onRetry={loadAllData} />
+      <ErrorAlert message={error} onRetry={taiLai} />
 
-      {loading ? (
-        <TableSkeleton />
+      {!data ? (
+        loading && <TableSkeleton />
       ) : (
-        !error && (
-          <DataTable
-            caption="Lịch sử thay đổi hộ khẩu và nhân khẩu"
-            columns={columns}
-            rows={bienDongs}
-            rowKey={(bd) => bd.id}
-            groupOf={(bd) => formatDate(bd.thoiGian)}
-            empty={
-              <EmptyState icon="history" title="Chưa có biến động nào">
-                <p>Mỗi lần thêm, sửa nhân khẩu hoặc đăng ký tạm trú, tạm vắng, khai tử sẽ được ghi lại tại đây.</p>
-              </EmptyState>
-            }
-          />
-        )
+        <DataTable
+          caption="Lịch sử thay đổi hộ khẩu và nhân khẩu"
+          columns={columns}
+          rows={data.duLieu}
+          rowKey={(bd) => bd.id}
+          groupOf={(bd) => formatDate(bd.thoiGian)}
+          paging={{ page: data.trang, total: data.tongSo, disabled: loading, onChange: tai }}
+          empty={
+            <EmptyState icon="history" title="Chưa có biến động nào">
+              <p>Mỗi lần thêm, sửa nhân khẩu hoặc đăng ký tạm trú, tạm vắng, khai tử sẽ được ghi lại tại đây.</p>
+            </EmptyState>
+          }
+        />
       )}
     </div>
   );
