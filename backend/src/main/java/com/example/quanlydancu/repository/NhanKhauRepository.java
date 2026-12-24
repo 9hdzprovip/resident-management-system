@@ -21,14 +21,18 @@ public interface NhanKhauRepository extends JpaRepository<NhanKhau, Long> {
 
     // --- Kiểm tra CCCD có tồn tại không (trả về boolean để tránh lỗi unique result)
     boolean existsByCmndCccd(String cmndCccd);
+    boolean existsByCmndCccdAndIdNot(String cmndCccd, Long id);
+
+    // --- Số người phải tính phí vào một ngày: trừ người đã khai tử và người đang tạm vắng
 
     @Query("""
             SELECT COUNT(n)
             FROM NhanKhau n
             WHERE n.hoKhauId = :hoKhauId
-              AND (n.tamVangDen IS NULL OR n.tamVangDen < :today)
+              AND (n.trangThai IS NULL OR n.trangThai <> 'KHAI_TU')
+              AND (n.tamVangDen IS NULL OR n.tamVangDen < :ngay OR n.tamVangTu > :ngay)
             """)
-    long countActiveMembers(@Param("hoKhauId") Long hoKhauId, @Param("today") LocalDate today);
+    long countActiveMembers(@Param("hoKhauId") Long hoKhauId, @Param("ngay") LocalDate ngay);
 
     // --- Projection cho thống kê giới tính
     interface GenderCount {

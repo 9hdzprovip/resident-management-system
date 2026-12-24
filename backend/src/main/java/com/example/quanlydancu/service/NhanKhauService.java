@@ -113,6 +113,14 @@ public class NhanKhauService {
             .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân khẩu id = " + id));
         Long oldHoKhauId = existing.getHoKhauId();
 
+        if (dto.getCmndCccd() != null && !dto.getCmndCccd().isEmpty()
+                && nhanKhauRepo.existsByCmndCccdAndIdNot(dto.getCmndCccd(), id)) {
+            throw new BadRequestException("Căn cước công dân đã tồn tại");
+        }
+        if (dto.getHoKhauId() != null && !hoKhauRepo.existsById(dto.getHoKhauId())) {
+            throw new NotFoundException("Không tìm thấy hộ khẩu id = " + dto.getHoKhauId());
+        }
+
         boolean changed = false;
         List<Consumer<NhanKhau>> pendingLogs = new ArrayList<>();
 
@@ -265,6 +273,7 @@ public class NhanKhauService {
     }
 
     // --- TẠM TRÚ ---
+    @Transactional
     public NhanKhauResponseDto dangKyTamTru(Long id, DangKyTamTruTamVangRequestDto dto, Authentication auth) {
         if (!dto.getNgayBatDau().isBefore(dto.getNgayKetThuc())) {
             throw new BadRequestException("Ngày bắt đầu phải bé hơn ngày kết thúc");
@@ -288,6 +297,7 @@ public class NhanKhauService {
         return toResponseDTO(saved);
     }
 
+    @Transactional
     public void huyTamTru(Long id, Authentication auth) {
         NhanKhau existing = nhanKhauRepo.findById(id)
             .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân khẩu id = " + id));
@@ -306,6 +316,7 @@ public class NhanKhauService {
 
 
     // --- TẠM VẮNG ---
+    @Transactional
     public NhanKhauResponseDto dangKyTamVang(Long id, DangKyTamTruTamVangRequestDto dto, Authentication auth) {
         if (!dto.getNgayBatDau().isBefore(dto.getNgayKetThuc())) {
             throw new BadRequestException("Ngày bắt đầu phải bé hơn ngày kết thúc");
@@ -331,6 +342,7 @@ public class NhanKhauService {
         return toResponseDTO(saved);
     }
 
+    @Transactional
     public void huyTamVang(Long id, Authentication auth) {
         NhanKhau existing = nhanKhauRepo.findById(id)
             .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân khẩu id = " + id));
@@ -348,6 +360,7 @@ public class NhanKhauService {
     }
 
     // --- KHAI TỬ ---
+    @Transactional
     public NhanKhauResponseDto khaiTu(Long id, String lyDo, Authentication auth) {
         NhanKhau nk = nhanKhauRepo.findById(id)
             .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân khẩu"));
@@ -363,6 +376,8 @@ public class NhanKhauService {
         bienDongService.log(BienDongType.KHAI_TU, content, nk.getHoKhauId(), nk.getId());
 
         NhanKhau saved = nhanKhauRepo.save(nk);
+
+        triggerFeeRecalculation(saved.getHoKhauId());
 
         return toResponseDTO(saved);
     }
