@@ -195,7 +195,7 @@ public class NhanKhauService {
             String newVal = dto.getCmndCccd();
             existing.setCmndCccd(newVal);
             changed = true;
-            addChangeLog(pendingLogs, "CMND/CCCD", oldVal, newVal);
+            addChangeLog(pendingLogs, "CMND/CCCD", Cccd.che(oldVal), Cccd.che(newVal));
         }
         if (dto.getNgayCap() != null && !Objects.equals(existing.getNgayCap(), dto.getNgayCap())) {
             LocalDate oldVal = existing.getNgayCap();
@@ -379,10 +379,10 @@ public class NhanKhauService {
         return toResponseDTO(saved);
     }
 
-    // Search theo tên
+    // Tìm theo tên. Người được xem CCCD đầy đủ thì tìm được cả theo CCCD, người khác thì không để tránh dò từng số
     public java.util.List<com.example.quanlydancu.entity.NhanKhau> searchByName(String keyword) {
         if (keyword == null || keyword.isBlank()) return java.util.Collections.emptyList();
-        return nhanKhauRepo.findByHoTenContainingIgnoreCase(keyword.trim());
+        return nhanKhauRepo.timTheoTenHoacCccd(keyword.trim(), Cccd.duocXemDayDu());
     }
     public List<NhanKhauResponseDto> searchDtoByName(String keyword) {
         return searchByName(keyword).stream()
@@ -543,7 +543,7 @@ public class NhanKhauService {
                 .quocTich(nk.getQuocTich())
                 .queQuan(nk.getQueQuan())
                 .ngheNghiep(nk.getNgheNghiep())
-                .cmndCccd(nk.getCmndCccd())
+                .cmndCccd(Cccd.theoVaiTro(nk.getCmndCccd()))
                 .ngayCap(nk.getNgayCap())
                 .noiCap(nk.getNoiCap())
                 .quanHeChuHo(nk.getQuanHeChuHo())

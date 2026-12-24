@@ -35,6 +35,8 @@ npm test           # Vitest; một file: npx vitest run src/utils/cccd.test.js
 
 **Nhật ký:** thao tác làm đổi nhân khẩu hoặc hộ khẩu phải gọi `BienDongService.log(...)`.
 
+**CCCD:** chỉ ADMIN và TOTRUONG thấy số đầy đủ và tìm được theo số; vai trò khác nhận số đã che từ backend (`Cccd.theoVaiTro`). Không ghi số đầy đủ vào nhật ký hay log, dùng `Cccd.che`.
+
 **Mô hình thu phí:**
 - `thu_phi_ho_khau` là **khoản phải thu**, số tiền được chốt lúc tạo (phát hành đợt, thu tiền mặt hoặc tạo giao dịch VNPAY). Nhân khẩu đổi sau đó không làm đổi khoản đã chốt. Hộ chưa có khoản thì `/overview` dựng dòng `CHUA_NOP` tạm tính, `id` là null.
 - `giao_dich_thanh_toan` ghi mọi lần trả tiền. `GhiNhanThanhToanService` là nơi duy nhất được chuyển khoản sang `DA_NOP`/`NOP_THUA`.

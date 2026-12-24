@@ -10,9 +10,9 @@ import java.util.List;
 import java.util.Optional;
 
 public interface NhanKhauRepository extends JpaRepository<NhanKhau, Long> {
-    // --- Search theo tên hoặc CCCD (contains, không phân biệt hoa-thường)
-    @Query("SELECT n FROM NhanKhau n WHERE n.ngayXoa IS NULL AND (LOWER(n.hoTen) LIKE LOWER(CONCAT('%', :keyword, '%')) OR n.cmndCccd LIKE CONCAT('%', :keyword, '%'))")
-    List<NhanKhau> findByHoTenContainingIgnoreCase(@Param("keyword") String keyword);
+    // --- Search theo tên, thêm CCCD nếu timCccd (contains, không phân biệt hoa-thường)
+    @Query("SELECT n FROM NhanKhau n WHERE n.ngayXoa IS NULL AND (LOWER(n.hoTen) LIKE LOWER(CONCAT('%', :keyword, '%')) OR (:timCccd = TRUE AND n.cmndCccd LIKE CONCAT('%', :keyword, '%')))")
+    List<NhanKhau> timTheoTenHoacCccd(@Param("keyword") String keyword, @Param("timCccd") boolean timCccd);
 
     // --- Chỉ người chưa bị xoá mềm. findById/findAll vẫn trả cả người đã xoá.
     List<NhanKhau> findByNgayXoaIsNullOrderByIdAsc();

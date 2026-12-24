@@ -278,7 +278,7 @@ Trước đó `VNPAY_RETURN_URL` trỏ về `/admin/thanh-toan/ket-qua`, trang c
 
 ## Yêu cầu xuyên suốt
 
-- **Dữ liệu cá nhân:** Luật 91/2025/QH15 có hiệu lực từ 01/01/2026. Che CCCD theo vai trò (kế toán hiện xem được đầy đủ), không ghi CCCD vào log hay nhật ký biến động, ghi vết người xem. Nên có người am hiểu pháp lý rà lại.
+- **Dữ liệu cá nhân:** Luật 91/2025/QH15 có hiệu lực từ 01/01/2026. Đã che CCCD theo vai trò (kế toán chỉ thấy 3 số cuối), không ghi CCCD vào log hay nhật ký biến động. Còn thiếu: ghi vết người xem. Nên có người am hiểu pháp lý rà lại.
 - **Khoá bí mật:** khoá VNPAY và JWT chỉ nằm ở biến môi trường.
 - **Sao lưu:** sao lưu DB hằng ngày và thử khôi phục nếu đưa vào dùng thật.
 - **Giám sát:** cảnh báo khi IPN lỗi liên tiếp hoặc giao dịch chờ quá lâu.
