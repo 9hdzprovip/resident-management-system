@@ -358,6 +358,31 @@ public class NhanKhauService {
         nhanKhauRepo.save(existing);
     }
 
+    // --- HẾT HẠN ---
+    /**
+     * Đưa người đã hết hạn tạm trú, tạm vắng về trạng thái đúng. Giữ nguyên các ngày đã đăng ký, vì đợt thu
+     * đã kết thúc vẫn tính số người theo ngày cuối đợt.
+     *
+     * @return số người đã đổi trạng thái
+     */
+    @Transactional
+    public int xuLyHetHan(LocalDate nay) {
+        List<NhanKhau> hetHan = nhanKhauRepo.hetHanCuTru(nay);
+        for (NhanKhau nk : hetHan) {
+            boolean tamVang = "TAM_VANG".equals(nk.getTrangThai());
+            LocalDate den = tamVang ? nk.getTamVangDen() : nk.getTamTruDen();
+            // Người tạm trú đi vắng rồi về thì vẫn là tạm trú, nếu còn hạn
+            boolean conTamTru = tamVang && nk.getTamTruDen() != null && !nk.getTamTruDen().isBefore(nay);
+            nk.setTrangThai(conTamTru ? "TAM_TRU" : "THUONG_TRU");
+            bienDongService.log(
+                tamVang ? BienDongType.HUY_TAM_VANG : BienDongType.HUY_TAM_TRU,
+                String.format("%s của %s tự hết hạn (đến %s)", tamVang ? "Tạm vắng" : "Tạm trú", nk.getHoTen(), den),
+                nk.getHoKhauId(),
+                nk.getId());
+        }
+        return hetHan.size();
+    }
+
     // --- KHAI TỬ ---
     @Transactional
     public NhanKhauResponseDto khaiTu(Long id, String lyDo, Authentication auth) {
