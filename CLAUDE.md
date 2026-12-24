@@ -49,6 +49,8 @@ npm test           # Vitest; một file: npx vitest run src/utils/cccd.test.js
 
 **Thanh toán online** nằm ở package `payment`. Mỗi cổng là một `CongThanhToan` (`VnpayGateway`, `SepayGateway`); `KENH_ONLINE` chọn cổng cho giao dịch mới, giao dịch cũ vẫn hỏi đúng cổng đã tạo ra nó. Mọi kết quả đi qua `ThanhToanOnlineService.xuLyKetQua`. IPN của VNPAY xác thực bằng chữ ký; IPN của SePay không được tin, chỉ là lời nhắc để backend tự hỏi lại API đơn hàng; trang ReturnURL ở frontend chỉ hỏi kết quả, không gạch nợ. Mọi thời điểm gửi VNPAY theo GMT+7. `VNPAY_GIA_LAP=true` bật trang giả lập để thử không cần tài khoản sandbox (test cũng dùng chế độ này).
 
+**Báo cáo** nằm ở package `baocao`: Excel qua `BangTinh` (Apache POI), biên lai PDF qua `BienLaiService` (OpenPDF, font Barlow trong `resources/fonts`). Danh sách hộ lấy từ `HoKhauService` để CCCD được che theo vai trò. Cư dân tải được biên lai của hộ mình nên không in tên đăng nhập hay ghi chú của cán bộ. Frontend tải file bằng `taiTep` và `DownloadButton`.
+
 **Entity giữ khoá ngoại hai kiểu.** `NhanKhau` và `BienDong` ghi qua trường `Long hoKhauId`, còn quan hệ `hoKhau` là chỉ đọc (`insertable = false`). `ThuPhiHoKhau` thì dùng quan hệ thật.
 
 **Xoá hộ khẩu và nhân khẩu là xoá mềm** (`ngay_xoa`). Truy vấn mới phải dùng các hàm `...NgayXoaIsNull` của repository; `findById`/`findAll` vẫn trả bản ghi đã xoá.

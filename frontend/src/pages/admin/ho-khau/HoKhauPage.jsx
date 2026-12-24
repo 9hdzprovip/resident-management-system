@@ -1,8 +1,10 @@
 import { useState, useEffect, useMemo } from "react";
+import { xuatHoKhau } from "../../../api/baoCaoApi";
 import { getAllHoKhau, createHoKhau, updateHoKhau, deleteHoKhau, capTaiKhoanHo } from "../../../api/hoKhauApi";
 import { createNhanKhau, getAllNhanKhau, updateNhanKhau } from "../../../api/nhanKhauApi";
 import PersonFields from "../../../components/PersonFields";
 import DataTable from "../../../components/ui/DataTable";
+import DownloadButton from "../../../components/ui/DownloadButton";
 import EmptyState from "../../../components/ui/EmptyState";
 import ErrorAlert from "../../../components/ui/ErrorAlert";
 import Field from "../../../components/ui/Field";
@@ -264,6 +266,7 @@ function HoKhauPage() {
           <Icon name="refresh" />
           Làm mới
         </button>
+        <DownloadButton onDownload={xuatHoKhau}>Xuất Excel</DownloadButton>
         {canEdit && (
           <button type="button" className="btn btn-primary" onClick={() => handleOpenModal()}>
             <Icon name="plus" />

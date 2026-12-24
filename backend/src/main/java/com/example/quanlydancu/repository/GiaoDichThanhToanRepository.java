@@ -44,4 +44,13 @@ public interface GiaoDichThanhToanRepository extends JpaRepository<GiaoDichThanh
             ORDER BY g.ngayTao DESC, g.id DESC
             """)
     List<GiaoDichThanhToan> findTrongKhoang(LocalDateTime tu, LocalDateTime den);
+
+    /** Tiền đã nhận theo ngày nộp, dùng cho sổ thu. */
+    @Query("""
+            SELECT g FROM GiaoDichThanhToan g
+            JOIN FETCH g.thuPhi t JOIN FETCH t.hoKhau JOIN FETCH t.dotThuPhi
+            WHERE g.trangThai = 'THANH_CONG' AND g.ngayThanhToan >= :tu AND g.ngayThanhToan < :den
+            ORDER BY g.ngayThanhToan, g.id
+            """)
+    List<GiaoDichThanhToan> daNhanTien(LocalDateTime tu, LocalDateTime den);
 }

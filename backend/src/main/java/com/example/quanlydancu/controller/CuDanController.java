@@ -1,5 +1,6 @@
 package com.example.quanlydancu.controller;
 
+import com.example.quanlydancu.baocao.TepTaiVe;
 import com.example.quanlydancu.dto.response.CuDanGiaoDichDto;
 import com.example.quanlydancu.dto.response.CuDanHoDto;
 import com.example.quanlydancu.dto.response.CuDanKhoanThuDto;
@@ -9,6 +10,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -45,6 +47,13 @@ public class CuDanController {
                                                      @RequestParam(defaultValue = "false") boolean taoMoi,
                                                      HttpServletRequest req, Authentication auth) {
         return service.thanhToan(id, taoMoi, req.getRemoteAddr(), auth);
+    }
+
+    @GetMapping("/khoan-thu/{id}/bien-lai")
+    @PreAuthorize("hasAuthority('CU_DAN')")
+    @Operation(summary = "Biên lai PDF của khoản đã nộp")
+    public ResponseEntity<byte[]> bienLai(@PathVariable Long id, Authentication auth) {
+        return TepTaiVe.pdf("bien-lai-" + id, service.bienLai(id, auth));
     }
 
     @PostMapping("/giao-dich/{maGiaoDich}/kiem-tra")
