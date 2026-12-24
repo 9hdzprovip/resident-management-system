@@ -9,7 +9,7 @@ Hiện trạng: giai đoạn 0 đến 4A đã làm trên nhánh `feature/nang-ca
 | 1 | Nền tảng: migration, test, CI, nâng phiên bản | Cần có trước khi làm thanh toán | Xong |
 | 2 | Khoản phải thu (công nợ) | Chưa có thứ để gắn mã thanh toán | Xong |
 | 3 | Thanh toán online: sandbox SePay hoặc VNPAY, IPN, đối soát | Mục tiêu chính | Xong, đã thử sandbox thật của SePay |
-| 4A | Cổng cư dân: người dân tự vào web nộp tiền | Dùng thẳng phần VNPAY của giai đoạn 3 | Xong code, còn thử bằng điện thoại thật |
+| 4A | Cổng cư dân: người dân tự vào web nộp tiền | Dùng thẳng phần VNPAY của giai đoạn 3 | Xong, bỏ thử trên điện thoại thật |
 | 4B | Thông báo, báo cáo, nhập liệu | Dùng dữ liệu từ giai đoạn 2 và 3 | Chưa làm |
 | 5 | Mở rộng | Khi có nhu cầu thật | Chưa làm |
 
@@ -167,7 +167,7 @@ com.example.quanlydancu.payment
 
 ## Giai đoạn 4A: Cổng cư dân, người dân tự vào web nộp tiền
 
-**Đã có code và test tự động** cho cả năm bước. Còn thử với sandbox thật trên điện thoại (cuối bước 5), làm cùng "Việc còn lại" của giai đoạn 3.
+**Đã xong** cả năm bước. Đã trả thử (không phải tiền thật) trên sandbox của SePay bằng trình duyệt máy tính; giao diện đã xem ở khổ điện thoại. Không thử trên điện thoại thật (quyết định ngày 24/12/2026).
 
 **Kết quả mong muốn:** cư dân mở web trên điện thoại, đăng nhập, thấy các khoản hộ mình phải nộp, bấm "Nộp tiền", trả qua VNPAY rồi thấy khoản chuyển thành "Đã nộp". Kế toán không phải làm gì.
 
@@ -244,7 +244,7 @@ Trước đó `VNPAY_RETURN_URL` trỏ về `/admin/thanh-toan/ket-qua`, trang c
 - **Trả trùng (đã xong):** cư dân bấm "Nộp tiền" ở hai tab có thể trả hai lần, khoản thành `NOP_THUA`. Nếu khoản đang có giao dịch `CHO`, hiện "Đang chờ kết quả" với nút "Kiểm tra lại", và hỏi lại trước khi cho tạo giao dịch mới.
 - **Dò mật khẩu (đã xong):** `frontend/nginx.conf` giới hạn `/api/auth/login` theo địa chỉ: 10 lần liền, sau đó 10 lần một phút. Chỉ có tác dụng khi đi qua nginx, nên không mở thẳng cổng 8080 ra ngoài.
 - **`VNPAY_GIA_LAP` phải là `false`** khi cho cư dân dùng: trang giả lập cho phép tự bấm "Thanh toán thành công".
-- **Thử bằng điện thoại thật (chưa làm):** chạy Docker Compose, mở tunnel HTTPS vào cổng 8088, đặt `WEB_URL` theo địa chỉ tunnel. Các bước ở mục "Mở ra ngoài" của `README.md`.
+- **Thử bằng điện thoại thật (đã quyết định bỏ), khi cần thì:** chạy Docker Compose, mở tunnel HTTPS vào cổng 8088, đặt `WEB_URL` theo địa chỉ tunnel. Các bước ở mục "Mở ra ngoài" của `README.md`.
 
 ### Test bắt buộc
 
