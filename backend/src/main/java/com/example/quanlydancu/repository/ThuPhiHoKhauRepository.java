@@ -20,6 +20,7 @@ public interface ThuPhiHoKhauRepository extends JpaRepository<ThuPhiHoKhau, Long
             Long hoKhauId, Long dotThuPhiId, TrangThaiThuPhi trangThai);
     boolean existsByIdAndHoKhauIdAndTrangThaiNotAndDotThuPhiLoai(
             Long id, Long hoKhauId, TrangThaiThuPhi trangThai, LoaiThuPhi loai);
+    boolean existsByHoKhauIdAndTrangThai(Long hoKhauId, TrangThaiThuPhi trangThai);
     void deleteByDotThuPhiId(Long dotThuPhiId);
 
     /** Khoản cư dân được xem: đợt bắt buộc, chưa huỷ, chưa nộp lên trước rồi tới đợt mới nhất. */
