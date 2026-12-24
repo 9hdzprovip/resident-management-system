@@ -1,11 +1,12 @@
+import { SO_DONG } from "../utils/phanTrang";
 import apiClient from "./apiClient";
 
 /**
- * Lấy danh sách log biến động (chỉ đọc)
- * GET /api/bien-dong
+ * Lấy một trang nhật ký biến động, mới nhất trước (chỉ đọc)
+ * GET /api/bien-dong?trang=, trả về {duLieu, trang, kichThuoc, tongSo}
  */
-export const getAllBienDong = async () => {
-  const response = await apiClient.get("/bien-dong");
+export const getBienDong = async (trang) => {
+  const response = await apiClient.get("/bien-dong", { params: { trang, kichThuoc: SO_DONG } });
   return response.data;
 };
 

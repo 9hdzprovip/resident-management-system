@@ -460,6 +460,7 @@ function ThuPhiHoKhauPage() {
           caption="Tình hình nộp phí của từng hộ"
           columns={columns}
           rows={visible}
+          resetKey={`${dotId} ${statusFilter} ${searchTerm}`}
           rowKey={(hk) => hk.hoKhauId}
           empty={
             households.length === 0 ? (
@@ -532,6 +533,7 @@ function ThuPhiHoKhauPage() {
           caption="Các khoản đóng góp tự nguyện"
           columns={columns}
           rows={thuPhiRecords}
+          resetKey={dotId}
           rowKey={(item) => item.id}
           empty={
             <EmptyState icon="wallet" title="Chưa có khoản thu nào">

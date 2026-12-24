@@ -433,6 +433,59 @@ textarea.input {
   font-size: var(--text-base);
 }
 
+/* Chuyển trang, nằm trong khung của bảng */
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+.pager p,
+.pager span {
+  color: var(--ink-muted);
+}
+
+.pager > div {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.pager button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pager-prev .icon {
+  rotate: 180deg;
+}
+
+.pager-number {
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: var(--radius);
+  font-weight: 500;
+}
+
+.pager-number:hover:not(:disabled) {
+  background: var(--enamel-tint);
+}
+
+.pager .pager-number[aria-current] {
+  background: var(--enamel);
+  color: var(--enamel-on);
+  opacity: 1;
+}
+
+.pager-compact {
+  display: none;
+}
+
 .empty {
   display: grid;
   justify-items: center;
@@ -692,6 +745,16 @@ textarea.input {
   .input {
     min-height: 44px;
     font-size: 1rem;
+  }
+
+  .pager-number,
+  .pager span[aria-hidden] {
+    display: none;
+  }
+
+  .pager .pager-compact {
+    display: inline;
+    padding-inline: 8px;
   }
 
   /* Bảng xếp thành từng thẻ dòng để không phải cuộn ngang */

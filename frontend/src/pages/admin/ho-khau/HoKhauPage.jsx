@@ -307,6 +307,7 @@ function HoKhauPage() {
             caption="Danh sách hộ khẩu"
             columns={columns}
             rows={visibleHoKhaus}
+            resetKey={searchTerm}
             rowKey={(hk) => hk.id}
             empty={
               hoKhaus.length === 0 ? (

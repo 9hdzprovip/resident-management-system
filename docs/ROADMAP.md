@@ -40,7 +40,7 @@ Cột "Kiểm chứng": **chạy thử** là đã tái hiện trên API đang ch
 
 ## Giai đoạn 1: Nền tảng
 
-**Đã xong**, trừ phân trang (truy vấn N+1 đã gộp). Các mục dưới mô tả hiện trạng trước khi làm. Chưa lên Spring Boot 4.x.
+**Đã xong**, kể cả phân trang: Biến động chia trang ở máy chủ, các danh sách khác chia ở giao diện (20 dòng một trang). Các mục dưới mô tả hiện trạng trước khi làm. Chưa lên Spring Boot 4.x.
 
 - **Migration:** dùng Flyway, lấy schema cũ làm bản đầu. Đặt `ddl-auto=validate`.
 - **Ràng buộc DB:** unique `(ho_khau_id, dot_thu_phi_id)`. Hiện chỉ kiểm tra trong code nên hai request đồng thời có thể ghi trùng.

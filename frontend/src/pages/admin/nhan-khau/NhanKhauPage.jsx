@@ -731,6 +731,7 @@ function NhanKhauPage() {
             caption="Danh sách nhân khẩu"
             columns={columns}
             rows={visibleNhanKhaus}
+            resetKey={`${statusFilter} ${searchTerm}`}
             rowKey={(nk) => nk.id}
             empty={
               searchTerm || statusFilter !== "ALL" ? (
