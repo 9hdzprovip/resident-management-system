@@ -27,7 +27,7 @@ import TableSkeleton from "../../../components/ui/TableSkeleton";
 import { useFeedback } from "../../../components/ui/feedbackContext";
 import { calculateAge, validateCccd } from "../../../utils/cccd";
 import { formatDate, formatNumber, todayIso } from "../../../utils/format";
-import { RESIDENCY, residencyOf } from "../../../utils/labels";
+import { CHU_HO, QUAN_HE, RESIDENCY, residencyOf } from "../../../utils/labels";
 import { apiErrorMessage } from "../../../utils/apiError";
 import "./NhanKhauPage.css";
 
@@ -590,13 +590,11 @@ function NhanKhauPage() {
                 <Field label="Quan hệ với chủ hộ" hint={chuHoTaken ? "Hộ này đã có chủ hộ" : undefined}>
                   {(p) => (
                     <select {...p} {...bind("quanHeChuHo")}>
-                      <option value="Chủ hộ" disabled={chuHoTaken}>
-                        Chủ hộ
-                      </option>
-                      <option value="Vợ/Chồng">Vợ/Chồng</option>
-                      <option value="Con">Con</option>
-                      <option value="Bố/Mẹ">Bố/Mẹ</option>
-                      <option value="Khác">Khác</option>
+                      {QUAN_HE.map((q) => (
+                        <option key={q} value={q} disabled={q === CHU_HO && chuHoTaken}>
+                          {q}
+                        </option>
+                      ))}
                     </select>
                   )}
                 </Field>

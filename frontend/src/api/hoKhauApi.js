@@ -46,6 +46,26 @@ export const deleteHoKhau = async (id) => {
 };
 
 /**
+ * Tách một số người ra lập hộ mới (ADMIN, TOTRUONG)
+ * POST /api/ho-khau/{id}/tach
+ * @param {Object} data - {soHoKhau, diaChi, thanhVien: [{nhanKhauId, quanHeChuHo}]}, trả về hộ mới
+ */
+export const tachHo = async (id, data) => {
+  const response = await apiClient.post(`/ho-khau/${id}/tach`, data);
+  return response.data;
+};
+
+/**
+ * Nhập cả hộ vào hộ khác rồi đóng hộ này (ADMIN, TOTRUONG)
+ * POST /api/ho-khau/{id}/nhap
+ * @param {Object} data - {hoDichId, thanhVien: [{nhanKhauId, quanHeChuHo}]}, trả về hộ nhận
+ */
+export const nhapHo = async (id, data) => {
+  const response = await apiClient.post(`/ho-khau/${id}/nhap`, data);
+  return response.data;
+};
+
+/**
  * Cấp tài khoản cư dân cho hộ, hoặc cấp lại mật khẩu tạm nếu đã có (ADMIN)
  * POST /api/ho-khau/{id}/tai-khoan, trả về {tenDangNhap, matKhauTam}
  */

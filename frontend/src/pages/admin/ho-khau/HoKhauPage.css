@@ -2,3 +2,57 @@
   margin-top: 16px;
   color: var(--ink-muted);
 }
+
+.split-target {
+  margin-top: 20px;
+}
+
+.split-members {
+  list-style: none;
+}
+
+.split-members li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 60px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.split-members label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.split-members label:has(:disabled) {
+  color: var(--ink-muted);
+  cursor: default;
+}
+
+.split-members input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--enamel);
+}
+
+.split-members small {
+  display: block;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.split-members select {
+  width: 180px;
+  flex: none;
+}
+
+@media (max-width: 480px) {
+  .split-members select {
+    width: 140px;
+  }
+}

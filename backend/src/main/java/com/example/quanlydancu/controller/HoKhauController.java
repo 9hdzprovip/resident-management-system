@@ -2,9 +2,12 @@ package com.example.quanlydancu.controller;
 
 import com.example.quanlydancu.dto.request.HoKhauRequestDto;
 import com.example.quanlydancu.dto.request.HoKhauUpdateDto;
+import com.example.quanlydancu.dto.request.NhapHoRequestDto;
+import com.example.quanlydancu.dto.request.TachHoRequestDto;
 import com.example.quanlydancu.dto.response.HoKhauResponseDto;
 import com.example.quanlydancu.dto.response.TaiKhoanCuDanResponseDto;
 import com.example.quanlydancu.service.HoKhauService;
+import com.example.quanlydancu.service.TachNhapHoService;
 import com.example.quanlydancu.service.TaiKhoanService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -28,6 +31,7 @@ public class HoKhauController {
 
     private final HoKhauService hoKhauService;
     private final TaiKhoanService taiKhoanService;
+    private final TachNhapHoService tachNhapHoService;
 
     @GetMapping
     @PreAuthorize("hasAnyAuthority('ADMIN','TOTRUONG','KETOAN')")
@@ -93,6 +97,20 @@ public class HoKhauController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id, Authentication auth) {
         hoKhauService.delete(id, auth);
+    }
+
+    @PostMapping("/{id}/tach")
+    @PreAuthorize("hasAnyAuthority('ADMIN','TOTRUONG')")
+    @Operation(summary = "Tách một số thành viên ra lập hộ mới", description = "Trả về hộ mới. Chủ hộ cũ phải ở lại")
+    public ResponseEntity<HoKhauResponseDto> tach(@PathVariable Long id, @Valid @RequestBody TachHoRequestDto dto) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(tachNhapHoService.tach(id, dto));
+    }
+
+    @PostMapping("/{id}/nhap")
+    @PreAuthorize("hasAnyAuthority('ADMIN','TOTRUONG')")
+    @Operation(summary = "Nhập cả hộ vào hộ khác", description = "Trả về hộ nhận. Hộ này được đóng lại (xoá mềm)")
+    public ResponseEntity<HoKhauResponseDto> nhap(@PathVariable Long id, @Valid @RequestBody NhapHoRequestDto dto) {
+        return ResponseEntity.ok(tachNhapHoService.nhap(id, dto));
     }
 
     @PostMapping("/{id}/tai-khoan")
