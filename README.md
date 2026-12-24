@@ -4,8 +4,10 @@
 
 - Quản lý **hộ khẩu, nhân khẩu, biến động**
 - Quản lý **đợt thu phí** (bắt buộc / tự nguyện)
-- Ghi nhận **thu phí hộ khẩu** theo từng đợt
-- Quản lý tài khoản, phân quyền theo vai trò (ADMIN / TỔ TRƯỞNG / KẾ TOÁN)
+- Ghi nhận **thu phí hộ khẩu** theo từng đợt, bằng tiền mặt hoặc qua **sandbox của SePay hoặc VNPAY**
+- **Đối soát** giao dịch
+- **Cổng cư dân**: người dân đăng nhập bằng số hộ khẩu, xem khoản phải nộp và trả qua VNPAY
+- Quản lý tài khoản, phân quyền theo vai trò (ADMIN / TỔ TRƯỞNG / KẾ TOÁN / CƯ DÂN)
 
 Backend viết bằng **Spring Boot**, frontend là **React + Vite**.  
 **Mặc định cả nhóm chạy project trên local (Java + Node + PostgreSQL).**  
@@ -16,19 +18,28 @@ Docker chỉ dùng **tuỳ chọn** cho một số máy dev nếu cần.
 ## 1. Cấu trúc project
 
 ```text
-cnpm-spring-react/
-├── backend/                  # Spring Boot backend
-│   ├── src/main/java/com/example/QuanLyDanCu
-│   ├── src/main/resources
-│   ├── docs/                 # Tài liệu chi tiết
-│   │   ├── BUSINESS_RULES.md
-│   │   ├── API_REFERENCE.md
-│   │   └── ARCHITECTURE_OVERVIEW.md
-│   └── README.md             # Hướng dẫn riêng cho backend
-│
-├── Frontendquanlydancu/      # React admin frontend (Vite)
-│   ├── src/│
-└── README.md                 # File này
+resident-management-system/
+├── backend/                          # Spring Boot API
+│   ├── src/main/resources/db/migration/  # Schema (Flyway)
+│   └── src/main/java/com/example/quanlydancu/
+│       ├── config/  security/        # CORS, Swagger, JWT
+│       ├── controller/  service/  repository/
+│       ├── entity/  enums/  dto/{request,response}/
+│       ├── payment/                  # VNPAY, đối soát
+│       └── exception/
+├── frontend/                         # React + Vite
+│   └── src/
+│       ├── api/                      # Gọi REST, mỗi module một file
+│       ├── components/               # Component dùng chung
+│       ├── layouts/                  # AdminLayout (sidebar)
+│       ├── router/                   # AppRouter, ProtectedRoute
+│       └── pages/
+│           ├── login/
+│           └── admin/{dashboard,ho-khau,nhan-khau,bien-dong,dot-thu-phi,thu-phi-ho-khau,
+│                  thanh-toan,doi-soat,tai-khoan}/
+├── docs/ROADMAP.md                   # Lộ trình nâng cấp
+├── CLAUDE.md                         # Hướng dẫn cho Claude Code
+└── README.md
 ```
 
 ## Công nghệ sử dụng
@@ -44,40 +55,26 @@ cnpm-spring-react/
 - React + Vite
 - React Router DOM
 - Axios
-- Chart.js + react-chartjs-2
-- CSS thuần theo từng page
+- CSS thuần, component dùng chung trong `src/components/ui` (xem DESIGN.md)
 ---
 
 ## Chạy project trên local
 
 ### Yêu cầu:
 
-- Java 17+
+- Java 17 trở lên
 - Maven 3+
 - Node.js 20+ và npm
 - PostgreSQL
 ### Chuẩn bị database:
 1.	Tạo database quanlydancu trong PostgreSQL.
-2.	Import file:
-```
-backend/quanlydancu.sql
-```
-3.	Kiểm tra cấu hình DB trong:
-```
-# backend/src/main/resources/application.properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/quanlydancu
-spring.datasource.username=postgres
-spring.datasource.password=123456
-
-spring.jpa.hibernate.ddl-auto=none
-spring.jpa.show-sql=true
-spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
-spring.jpa.properties.hibernate.format_sql=true
-```
+2.	Không cần import SQL: bảng được Flyway tạo khi backend khởi động.
+3.	Nếu tài khoản PostgreSQL khác `postgres/123456`, sửa trong `backend/.env` (tạo ở bước dưới).
 
 ### Start backend
 ```
 cd backend
+cp .env.example .env    # rồi điền JWT_SECRET và ADMIN_PASSWORD
 mvn spring-boot:run
 # hoặc ./mvnw spring-boot:run nếu dùng wrapper
 ```
@@ -85,15 +82,45 @@ Backend chạy tại: http://localhost:8080.
 
 ### Start frontend
 ```
-cd Frontendquanlydancu
+cd frontend
 npm install
 npm run dev
 ```
 Frontend dev server: http://localhost:5173.
 
-## Phân quyền & tài khoản mẫu
+## Chạy bằng Docker
+```
+cp backend/.env.example backend/.env    # rồi điền JWT_SECRET và ADMIN_PASSWORD
+docker compose up -d --build
+```
+Mở http://localhost:8088.
 
-### Hệ thống dùng 3 vai trò:
+## Thử thanh toán online
+Chọn một trong ba cách trong `backend/.env`, rồi khởi động lại backend:
+
+- **Giả lập, không cần đăng ký:** đặt `VNPAY_GIA_LAP=true`. Không bật khi đưa lên mạng.
+- **Sandbox của SePay:** ở my.sepay.vn vào Cổng thanh toán > Đăng ký > Sandbox, đặt `KENH_ONLINE=SEPAY`, điền `SEPAY_MERCHANT_ID` và `SEPAY_SECRET_KEY`. SePay chỉ quay về địa chỉ công khai nên phải mở tunnel (mục dưới).
+- **Sandbox của VNPAY:** đăng ký tại https://sandbox.vnpayment.vn/devreg/, điền `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` nhận qua email. Thẻ thử có trong [docs/ROADMAP.md](docs/ROADMAP.md).
+
+### Mở ra ngoài để thử bằng điện thoại và nhận IPN
+Dùng bản Docker, một tunnel vào cổng 8088 là đủ cho cả web lẫn IPN:
+
+1. Đăng ký [ngrok](https://dashboard.ngrok.com), lấy địa chỉ cố định ở mục Domains, rồi chạy `ngrok http 8088 --url=<địa chỉ đó>`.
+2. Tạo file `.env` ở thư mục gốc (không phải `backend/.env`) có dòng `WEB_URL=https://<địa chỉ đó>`, không có dấu `/` ở cuối.
+3. Trong `backend/.env`, đặt `VNPAY_GIA_LAP=false` và điền khoá của cổng đang dùng. IPN URL khai báo với SePay là `https://<địa chỉ đó>/api/thanh-toan/sepay/ipn`, với VNPAY là `https://<địa chỉ đó>/api/thanh-toan/vnpay/ipn`.
+4. Chạy lại `docker compose up -d --build`.
+
+Vào trang Thu Phí Hộ Khẩu, chọn một đợt bắt buộc, bấm "Thu online" ở hộ chưa nộp. Kết quả xem ở trang Đối Soát.
+
+## Kiểm thử
+```
+cd backend && ./mvnw test      # cần Docker đang chạy
+cd frontend && npm test && npm run lint
+```
+
+## Phân quyền
+
+### Hệ thống dùng 4 vai trò:
 - ADMIN
 	- 	Full CRUD tất cả module
 	- 	Quản lý tài khoản
@@ -103,21 +130,35 @@ Frontend dev server: http://localhost:5173.
 - KETOAN
     - Chỉ được xem Hộ khẩu / Nhân khẩu
     - Full CRUD các module thu phí (Đợt thu phí, Thu phí hộ khẩu)
+- CU_DAN
+    - Chỉ xem và nộp các khoản của hộ mình, ở `/cu-dan`
+    - ADMIN cấp bằng nút "Cấp tài khoản" ở trang Hộ khẩu. Tên đăng nhập là số hộ khẩu, mật khẩu tạm phải đổi ở lần đầu
 
-### Tài khoản mẫu (username/password) mô tả chi tiết trong:
-- backend/README.md
-- Hoặc xem seed data trong backend/quanlydancu.sql.
+### Tài khoản đầu tiên
+Database mới không có dữ liệu mẫu. Đặt `ADMIN_PASSWORD` trong `backend/.env`, backend tự tạo tài khoản ADMIN khi khởi động nếu chưa có. Các tài khoản khác do ADMIN tạo trong trang Tài khoản.
+
+## Làm tiếp trên máy khác
+```
+git fetch
+git switch feature/nang-cap
+git pull
+cd frontend && npm ci
+```
+`backend/.env` không nằm trong git, máy mới phải tạo lại theo mục "Start backend". Muốn thử nộp tiền thì đặt `VNPAY_GIA_LAP=true`.
+
+### Skill thiết kế giao diện cho Claude Code
+Giao diện được làm bằng skill [impeccable](https://github.com/pbakaus/impeccable) (bản 4.13.20). Skill không nằm trong repo, cài ở thư mục gốc của project:
+```
+npx impeccable install --providers=claude --scope=project --no-hooks
+```
+Cài xong thì mở lại Claude Code. Bỏ `--no-hooks` nếu muốn skill tự kiểm tra mỗi khi sửa file giao diện.
+
+- Gọi skill: gõ `/impeccable` kèm yêu cầu, ví dụ `/impeccable polish trang Thu phí`.
+- Skill đọc `PRODUCT.md` và `DESIGN.md` để giữ đúng phong cách, nên không cần chạy lại `/impeccable init`.
+- Không bắt buộc: thiếu skill thì web vẫn chạy bình thường.
+
+Việc tiếp theo là **giai đoạn 4A** trong [docs/ROADMAP.md](docs/ROADMAP.md). Có thể bắt đầu bằng câu: "Đọc giai đoạn 4A trong docs/ROADMAP.md rồi làm bước 1".
 
 ## Tài liệu tham khảo
-``
-backend/docs/BUSINESS_RULES.md
-``
-→ Quy tắc nghiệp vụ, logic tính phí, trạng thái nhân khẩu, các loại biến động…
-``
-backend/docs/API_REFERENCE.md
-``
-→ Danh sách endpoint REST, request/response, ma trận phân quyền.
-``
-backend/docs/ARCHITECTURE_OVERVIEW.md
-``
-→ Kiến trúc tổng thể, ERD database, mô tả bảng.
+- [docs/ROADMAP.md](docs/ROADMAP.md): lộ trình nâng cấp
+- Swagger UI: http://localhost:8080/swagger-ui/index.html

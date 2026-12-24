@@ -1,0 +1,20 @@
+.change-password {
+  display: grid;
+  gap: 18px;
+  max-width: 420px;
+}
+
+.change-password h1 {
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+.change-password h1 + p {
+  color: var(--ink-muted);
+}
+
+.change-password-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

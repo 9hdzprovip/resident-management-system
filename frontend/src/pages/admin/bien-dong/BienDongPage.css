@@ -1,0 +1,12 @@
+.change-content {
+  min-width: 260px;
+  max-width: 60ch;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 720px) {
+  .change-content {
+    min-width: 0;
+    max-width: none;
+  }
+}

@@ -1,0 +1,38 @@
+.date-range {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 190px));
+  gap: 12px;
+}
+
+.received {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 56px;
+  padding: 20px 24px;
+  border-radius: var(--radius-lg);
+  background: var(--wall);
+  font-variant-numeric: tabular-nums;
+}
+
+.received dt {
+  font-weight: 500;
+}
+
+.received dd {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.transaction-status {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.table .transaction-code {
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+  min-width: 110px;
+}

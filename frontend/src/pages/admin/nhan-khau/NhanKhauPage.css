@@ -1,0 +1,29 @@
+.person-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-bottom: 20px;
+}
+
+.person-summary > div {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.person-summary strong {
+  font-weight: 600;
+}
+
+.person-section + .person-section {
+  margin-top: 28px;
+}
+
+.person-section .section-title {
+  margin-bottom: 4px;
+}
+
+.person-actions {
+  justify-content: flex-start;
+}

@@ -1,0 +1,61 @@
+.resident-bar {
+  background: var(--enamel);
+  color: var(--enamel-on);
+}
+
+.resident-bar > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: min(640px, 100%);
+  margin-inline: auto;
+  padding: 8px 12px;
+}
+
+.resident-bar :focus-visible {
+  outline-color: var(--enamel-on);
+}
+
+.resident-bar nav {
+  display: flex;
+}
+
+.resident-bar a,
+.resident-bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: var(--radius);
+  color: var(--enamel-on);
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color 150ms;
+}
+
+.resident-bar nav a:hover,
+.resident-bar button:hover {
+  background: var(--enamel-deep);
+}
+
+.resident-bar .resident-brand {
+  gap: 8px;
+  padding-inline: 4px;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.resident-content {
+  width: min(640px, 100%);
+  margin-inline: auto;
+  padding: 20px 16px 40px;
+}
+
+@media (max-width: 380px) {
+  .resident-brand span {
+    display: none;
+  }
+}

@@ -1,0 +1,54 @@
+.payment-result {
+  width: min(520px, 100%);
+  margin: 24px auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.payment-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--line);
+  color: var(--wall-ink);
+}
+
+.payment-heading h1 {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.payment-THANH_CONG {
+  color: var(--shutter-ink);
+}
+
+.payment-THAT_BAI,
+.payment-DA_HUY {
+  color: var(--brick-deep);
+}
+
+.payment-body {
+  display: grid;
+  gap: 20px;
+  padding: 24px;
+}
+
+.payment-body .btn {
+  justify-self: start;
+}
+
+.payment-amount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+}
+
+.payment-amount strong {
+  font-size: 1.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
