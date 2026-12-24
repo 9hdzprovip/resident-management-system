@@ -45,7 +45,7 @@ npm test           # Vitest; một file: npx vitest run src/utils/cccd.test.js
 - Xoá khoản thu là chuyển sang `DA_HUY`. Truy vấn khoản phải loại `DA_HUY` (các hàm `...TrangThaiNot`). Mỗi hộ chỉ có một khoản chưa hủy cho mỗi đợt, có unique index ở DB.
 - `BAT_BUOC`: `soNguoi × dinhMuc × soThang`, làm tròn về đồng, `soThang` đếm theo tháng lịch gồm cả hai đầu. Client không được gửi `tongPhi`.
 - `TU_NGUYEN`: client bắt buộc gửi `tongPhi`; `dinhMuc` luôn bằng 0; không trả online được.
-- Số người tính phí đến từ các truy vấn đếm trong `NhanKhauRepository`.
+- Người phải tính phí đến từ các truy vấn `nguoiPhaiTinhPhi` trong `NhanKhauRepository`. Khoản bắt buộc lưu lại id từng người đã tính (`thu_phi_nhan_khau`); ai đã nằm trong một khoản chưa hủy của đợt thì không bị tính lại khi đổi hộ. Hộ không có ai phải tính thì `/overview` vẫn liệt kê nhưng không đếm vào `tongHo`.
 
 **Thanh toán online** nằm ở package `payment`. Mỗi cổng là một `CongThanhToan` (`VnpayGateway`, `SepayGateway`); `KENH_ONLINE` chọn cổng cho giao dịch mới, giao dịch cũ vẫn hỏi đúng cổng đã tạo ra nó. Mọi kết quả đi qua `ThanhToanOnlineService.xuLyKetQua`. IPN của VNPAY xác thực bằng chữ ký; IPN của SePay không được tin, chỉ là lời nhắc để backend tự hỏi lại API đơn hàng; trang ReturnURL ở frontend chỉ hỏi kết quả, không gạch nợ. Mọi thời điểm gửi VNPAY theo GMT+7. `VNPAY_GIA_LAP=true` bật trang giả lập để thử không cần tài khoản sandbox (test cũng dùng chế độ này).
 

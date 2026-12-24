@@ -4,7 +4,7 @@ Màu lấy từ mặt tiền nhà phố Việt Nam: men xanh của biển số n
 
 ## Số hộ khẩu
 
-Số hộ khẩu là chữ đậm bình thường (`HouseholdNumber`), không đóng khung hay giả hình biển số nhà. Ở trang Thu phí, mỗi hộ là một ô nhỏ: nền xanh là đã nộp, nền trắng là chưa nộp.
+Số hộ khẩu là chữ đậm bình thường (`HouseholdNumber`), không đóng khung hay giả hình biển số nhà. Ở trang Thu phí, mỗi hộ là một ô nhỏ: nền xanh là đã nộp, nền trắng là chưa nộp, chỉ có viền là không phải nộp.
 
 ## Màu
 

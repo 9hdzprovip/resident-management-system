@@ -6,6 +6,8 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "thu_phi_ho_khau")
@@ -53,5 +55,12 @@ public class ThuPhiHoKhau {
 
     @Column(name = "ghi_chu", length = 500)
     private String ghiChu;
+
+    /** Id nhân khẩu đã được tính trong khoản bắt buộc này, chốt cùng lúc với số tiền. */
+    @ElementCollection
+    @CollectionTable(name = "thu_phi_nhan_khau", joinColumns = @JoinColumn(name = "thu_phi_id"))
+    @Column(name = "nhan_khau_id")
+    @Builder.Default
+    private Set<Long> nguoiTinhPhi = new HashSet<>();
 
 }

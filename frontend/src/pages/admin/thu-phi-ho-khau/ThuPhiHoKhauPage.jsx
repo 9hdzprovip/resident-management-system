@@ -33,7 +33,11 @@ import "./ThuPhiHoKhauPage.css";
 const EMPTY_FORM = { hoKhauId: "", ngayThu: "", tongPhi: "", ghiChu: "" };
 
 /** NOP_THUA cũng là đã nộp, chỉ còn phần dư cần xử lý. */
+const trangThaiNop = (item) => (!item.id && !item.tongPhi ? "KHONG_PHAI_NOP" : item.trangThai);
 const isPaid = (item) => item.trangThai !== "CHUA_NOP";
+
+/** Khớp với các giá trị của bộ lọc trạng thái */
+const nhomTrangThai = (item) => (isPaid(item) ? "DA_NOP" : trangThaiNop(item));
 
 /** Đợt mở sẵn khi vào trang: đợt đang thu, không có thì đợt bắt đầu gần nhất. */
 const pickDefaultDot = (dots) => {
@@ -293,7 +297,7 @@ function ThuPhiHoKhauPage() {
     const keyword = normalizeText(searchTerm);
     const visible = households.filter(
       (hk) =>
-        (statusFilter === "ALL" || isPaid(hk) === (statusFilter === "DA_NOP")) &&
+        (statusFilter === "ALL" || nhomTrangThai(hk) === statusFilter) &&
         (!keyword || normalizeText(hk.soHoKhau).includes(keyword) || normalizeText(hk.tenChuHo).includes(keyword))
     );
 
@@ -301,14 +305,15 @@ function ThuPhiHoKhauPage() {
       { header: "STT", className: "index", cell: (_, index) => index + 1 },
       { header: "Số hộ khẩu", cell: (hk) => <HouseholdNumber number={hk.soHoKhau} /> },
       { header: "Chủ hộ", className: "strong", cell: (hk) => hk.tenChuHo || "-" },
-      { header: "Trạng thái", cell: (hk) => <StatusBadge status={paymentOf(hk.trangThai)} /> },
+      { header: "Trạng thái", cell: (hk) => <StatusBadge status={paymentOf(trangThaiNop(hk))} /> },
       {
         header: "Phải nộp",
         className: "num nowrap",
         cell: (hk) => (
           <span>
             {formatMoney(hk.tongPhi)}
-            {!hk.id && <small className="muted"> tạm tính</small>}
+            {!hk.id && !!hk.tongPhi && <small className="muted"> tạm tính</small>}
+            {!hk.id && hk.ghiChu && <small className="fee-note">{hk.ghiChu}</small>}
           </span>
         ),
       },
@@ -336,34 +341,36 @@ function ThuPhiHoKhauPage() {
                 </button>
               </>
             ) : (
-              <>
-                {hk.id && (
+              trangThaiNop(hk) === "CHUA_NOP" && (
+                <>
+                  {hk.id && (
+                    <button
+                      type="button"
+                      className="btn btn-danger-quiet btn-sm"
+                      onClick={() => handleCancelCharge(hk)}
+                      disabled={isSubmitting}
+                    >
+                      Hủy
+                    </button>
+                  )}
                   <button
                     type="button"
-                    className="btn btn-danger-quiet btn-sm"
-                    onClick={() => handleCancelCharge(hk)}
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => handlePayOnline(hk)}
                     disabled={isSubmitting}
                   >
-                    Hủy
+                    Thu online
                   </button>
-                )}
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => handlePayOnline(hk)}
-                  disabled={isSubmitting || !hk.tongPhi}
-                >
-                  Thu online
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  onClick={() => handleOpenCollect(hk)}
-                  disabled={isSubmitting}
-                >
-                  Thu phí
-                </button>
-              </>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => handleOpenCollect(hk)}
+                    disabled={isSubmitting}
+                  >
+                    Thu phí
+                  </button>
+                </>
+              )
             )}
           </div>
         ),
@@ -398,18 +405,23 @@ function ThuPhiHoKhauPage() {
               <p className="household-legend">
                 <span className="household-key paid" /> Đã nộp
                 <span className="household-key" /> Chưa nộp
+                {households.some((hk) => nhomTrangThai(hk) === "KHONG_PHAI_NOP") && (
+                  <>
+                    <span className="household-key exempt" /> Không phải nộp
+                  </>
+                )}
               </p>
               <ul>
                 {households.map((hk) => (
                   <li key={hk.hoKhauId}>
                     <button
                       type="button"
-                      className={isPaid(hk) ? "paid" : undefined}
+                      className={{ DA_NOP: "paid", KHONG_PHAI_NOP: "exempt" }[nhomTrangThai(hk)]}
                       onClick={() => {
                         setStatusFilter("ALL");
                         setSearchTerm(hk.soHoKhau);
                       }}
-                      aria-label={`Hộ ${hk.soHoKhau}, ${hk.tenChuHo}, ${paymentOf(hk.trangThai).label}. Tìm hộ này trong bảng`}
+                      aria-label={`Hộ ${hk.soHoKhau}, ${hk.tenChuHo}, ${paymentOf(trangThaiNop(hk)).label}. Tìm hộ này trong bảng`}
                     >
                       {hk.soHoKhau}
                     </button>
