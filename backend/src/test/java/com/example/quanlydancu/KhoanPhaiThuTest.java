@@ -27,9 +27,10 @@ class KhoanPhaiThuTest extends IntegrationTest {
         thu(ho1, dot).andExpect(status().isCreated()).andExpect(jsonPath("$.tongPhi").value(6000.0));
 
         get("/api/thu-phi-ho-khau/overview?dotThuPhiId=" + dot)
-                .andExpect(jsonPath("$.tongHo").value(3))
+                .andExpect(jsonPath("$.households.length()").value(3))
+                .andExpect(jsonPath("$.tongHo").value(2)) // hộ không có người thì không phải nộp
                 .andExpect(jsonPath("$.soHoDaNop").value(1))
-                .andExpect(jsonPath("$.soHoChuaNop").value(2))
+                .andExpect(jsonPath("$.soHoChuaNop").value(1))
                 .andExpect(jsonPath("$.tongDuKien").value(12000.0))
                 .andExpect(jsonPath("$.tongDaThu").value(6000.0));
     }

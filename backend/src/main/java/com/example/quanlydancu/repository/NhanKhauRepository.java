@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface NhanKhauRepository extends JpaRepository<NhanKhau, Long> {
     // --- Search theo tên, thêm CCCD nếu timCccd (contains, không phân biệt hoa-thường)
@@ -23,33 +24,42 @@ public interface NhanKhauRepository extends JpaRepository<NhanKhau, Long> {
     boolean existsByCmndCccdAndNgayXoaIsNull(String cmndCccd);
     boolean existsByCmndCccdAndIdNotAndNgayXoaIsNull(String cmndCccd, Long id);
 
-    // --- Số người phải tính phí vào một ngày: trừ người đã khai tử và người đang tạm vắng
-
-    @Query("""
-            SELECT COUNT(n)
-            FROM NhanKhau n
-            WHERE n.hoKhauId = :hoKhauId
-              AND n.ngayXoa IS NULL
+    // --- Người phải tính phí vào một ngày: trừ người đã khai tử, người đang tạm vắng,
+    // --- và người đã nằm trong một khoản còn hiệu lực của đợt đó (ví dụ vừa tách từ hộ đã chốt khoản)
+    String PHAI_TINH_PHI = """
+             n.ngayXoa IS NULL
               AND (n.trangThai IS NULL OR n.trangThai <> 'KHAI_TU')
               AND (n.tamVangDen IS NULL OR n.tamVangDen < :ngay OR n.tamVangTu > :ngay)
-            """)
-    long countActiveMembers(@Param("hoKhauId") Long hoKhauId, @Param("ngay") LocalDate ngay);
+              AND n.id NOT IN (SELECT p FROM ThuPhiHoKhau t JOIN t.nguoiTinhPhi p
+                               WHERE t.dotThuPhi.id = :dotId AND t.trangThai <> 'DA_HUY')
+            """;
 
-    interface SoNguoiTheoHo {
+    @Query("SELECT n.id FROM NhanKhau n WHERE n.hoKhauId = :hoKhauId AND" + PHAI_TINH_PHI)
+    Set<Long> nguoiPhaiTinhPhi(@Param("hoKhauId") Long hoKhauId, @Param("dotId") Long dotId, @Param("ngay") LocalDate ngay);
+
+    interface NguoiCuaHo {
+        Long getId();
         Long getHoKhauId();
+    }
+
+    @Query("SELECT n.id AS id, n.hoKhauId AS hoKhauId FROM NhanKhau n WHERE n.hoKhauId IS NOT NULL AND" + PHAI_TINH_PHI)
+    List<NguoiCuaHo> nguoiPhaiTinhPhi(@Param("dotId") Long dotId, @Param("ngay") LocalDate ngay);
+
+    interface TinhOHoKhac {
+        Long getHoKhauId();
+        String getSoHoKhau();
         Long getSoNguoi();
     }
 
-    // Cùng điều kiện với countActiveMembers, cho mọi hộ trong một truy vấn
+    /** Số người của mỗi hộ đã được tính trong khoản của hộ khác ở đợt này. */
     @Query("""
-            SELECT n.hoKhauId AS hoKhauId, COUNT(n) AS soNguoi
-            FROM NhanKhau n
-            WHERE n.ngayXoa IS NULL
-              AND (n.trangThai IS NULL OR n.trangThai <> 'KHAI_TU')
-              AND (n.tamVangDen IS NULL OR n.tamVangDen < :ngay OR n.tamVangTu > :ngay)
-            GROUP BY n.hoKhauId
+            SELECT n.hoKhauId AS hoKhauId, h.soHoKhau AS soHoKhau, COUNT(n) AS soNguoi
+            FROM ThuPhiHoKhau t JOIN t.hoKhau h JOIN t.nguoiTinhPhi p JOIN NhanKhau n ON n.id = p
+            WHERE t.dotThuPhi.id = :dotId AND t.trangThai <> 'DA_HUY' AND n.ngayXoa IS NULL AND n.hoKhauId <> h.id
+            GROUP BY n.hoKhauId, h.soHoKhau
+            ORDER BY h.soHoKhau
             """)
-    List<SoNguoiTheoHo> countActiveMembersByHoKhau(@Param("ngay") LocalDate ngay);
+    List<TinhOHoKhac> daTinhOHoKhac(@Param("dotId") Long dotId);
 
     // --- Projection cho thống kê giới tính
     interface GenderCount {

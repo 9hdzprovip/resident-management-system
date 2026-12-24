@@ -34,6 +34,7 @@ import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -137,9 +138,12 @@ public class ThuPhiHoKhauService {
             Comparator.nullsLast(String::compareTo)));
         List<ThuPhiHoKhauResponseDto> rows = new ArrayList<>();
 
-        Map<Long, Long> soNguoiTheoHo = demNguoiTheoHo(refDate);
+        Map<Long, Set<Long>> nguoiTheoHo = nguoiTheoHo(dotThuPhi, refDate);
+        Map<Long, String> tinhOHoKhac = nhanKhauRepo.daTinhOHoKhac(dotThuPhi.getId()).stream()
+                .collect(Collectors.toMap(NhanKhauRepository.TinhOHoKhac::getHoKhauId,
+                        r -> r.getSoNguoi() + " người đã tính ở hộ " + r.getSoHoKhau(), (a, b) -> a + ", " + b));
 
-        int totalHouseholds = households.size();
+        int khongPhaiNop = 0;
         int paidHouseholds = 0;
         BigDecimal tongDuKien = BigDecimal.ZERO;
         BigDecimal tongDaThu = BigDecimal.ZERO;
@@ -161,7 +165,10 @@ public class ThuPhiHoKhauService {
                 continue;
             }
 
-            int soNguoi = soNguoiTheoHo.getOrDefault(hoKhau.getId(), 0L).intValue();
+            int soNguoi = nguoiTheoHo.getOrDefault(hoKhau.getId(), Set.of()).size();
+            if (soNguoi == 0) {
+                khongPhaiNop++;
+            }
             BigDecimal expected = calculateMandatoryAmount(soNguoi, dotThuPhi.getDinhMuc(), soThang);
             tongDuKien = tongDuKien.add(expected);
 
@@ -178,12 +185,14 @@ public class ThuPhiHoKhauService {
                     .tongPhi(expected)
                     .trangThai(TrangThaiThuPhi.CHUA_NOP)
                     .ngayThu(null)
-                    .ghiChu(null)
+                    .ghiChu(tinhOHoKhac.get(hoKhau.getId()))
                     .build();
 
             rows.add(dto);
         }
 
+        // Hộ không có ai phải tính phí vẫn nằm trong danh sách nhưng không bị coi là chưa nộp
+        int totalHouseholds = households.size() - khongPhaiNop;
         Map<String, Object> summary = new LinkedHashMap<>();
         summary.put("dotThuPhiId", dotThuPhi.getId());
         summary.put("tenDot", dotThuPhi.getTenDot());
@@ -256,7 +265,7 @@ public class ThuPhiHoKhauService {
         BigDecimal dinhMuc = dotThuPhi.getDinhMuc();
         long soThang = calculateMonths(dotThuPhi.getNgayBatDau(), dotThuPhi.getNgayKetThuc());
         ThuPhiHoKhau daChot = timKhoan(hoKhauId, dotThuPhiId).orElse(null);
-        int memberCount = daChot != null ? daChot.getSoNguoi() : countEligibleMembers(hoKhauId, refDate);
+        int memberCount = daChot != null ? daChot.getSoNguoi() : nhanKhauRepo.nguoiPhaiTinhPhi(hoKhauId, dotThuPhiId, refDate).size();
         BigDecimal totalFee = daChot != null ? daChot.getTongPhi() : calculateMandatoryAmount(memberCount, dinhMuc, soThang);
 
         result.put("memberCount", memberCount);
@@ -308,8 +317,8 @@ public class ThuPhiHoKhauService {
         
         if (khoan == null) {
             khoan = dotThuPhi.getLoai() == LoaiThuPhi.TU_NGUYEN
-                    ? taoKhoan(hoKhau, dotThuPhi, 0, normalizeVoluntaryAmount(dto.getTongPhi()))
-                    : taoKhoanBatBuoc(hoKhau, dotThuPhi, countEligibleMembers(hoKhau.getId(), dto.getNgayThu()));
+                    ? taoKhoan(hoKhau, dotThuPhi, Set.of(), normalizeVoluntaryAmount(dto.getTongPhi()))
+                    : thuKhoanBatBuocMoi(hoKhau, dotThuPhi, dto.getNgayThu());
         }
         khoan.setGhiChu(dto.getGhiChu());
         ghiNhanThanhToan.thuTienMat(khoan, dto.getNgayThu(), currentUser.getTenDangNhap());
@@ -332,13 +341,13 @@ public class ThuPhiHoKhauService {
         }
         Set<Long> daCoKhoan = repo.findByDotThuPhiIdAndTrangThaiNot(dotThuPhiId, TrangThaiThuPhi.DA_HUY).stream()
                 .map(t -> t.getHoKhau().getId()).collect(Collectors.toSet());
-        Map<Long, Long> soNguoiTheoHo = demNguoiTheoHo(ngayTinhSoNguoi(dot));
+        Map<Long, Set<Long>> nguoiTheoHo = nguoiTheoHo(dot, ngayTinhSoNguoi(dot));
 
         int daTao = 0;
         for (HoKhau ho : hoKhauRepo.findByNgayXoaIsNullOrderByIdAsc()) {
-            int soNguoi = soNguoiTheoHo.getOrDefault(ho.getId(), 0L).intValue();
-            if (soNguoi > 0 && !daCoKhoan.contains(ho.getId())) {
-                taoKhoanBatBuoc(ho, dot, soNguoi);
+            Set<Long> nguoi = nguoiTheoHo.getOrDefault(ho.getId(), Set.of());
+            if (!nguoi.isEmpty() && !daCoKhoan.contains(ho.getId())) {
+                taoKhoanBatBuoc(ho, dot, nguoi);
                 daTao++;
             }
         }
@@ -356,7 +365,7 @@ public class ThuPhiHoKhauService {
             if (dot.getLoai() != LoaiThuPhi.BAT_BUOC) {
                 throw new BusinessException("Thanh toán online chỉ áp dụng cho đợt thu bắt buộc");
             }
-            return taoKhoanBatBuoc(ho, dot, countEligibleMembers(hoKhauId, ngayTinhSoNguoi(dot)));
+            return taoKhoanBatBuoc(ho, dot, nhanKhauRepo.nguoiPhaiTinhPhi(hoKhauId, dotThuPhiId, ngayTinhSoNguoi(dot)));
         });
     }
 
@@ -424,16 +433,25 @@ public class ThuPhiHoKhauService {
         return repo.findByHoKhauIdAndDotThuPhiIdAndTrangThaiNot(hoKhauId, dotThuPhiId, TrangThaiThuPhi.DA_HUY);
     }
 
-    private ThuPhiHoKhau taoKhoanBatBuoc(HoKhau hoKhau, DotThuPhi dot, int soNguoi) {
-        long soThang = calculateMonths(dot.getNgayBatDau(), dot.getNgayKetThuc());
-        return taoKhoan(hoKhau, dot, soNguoi, calculateMandatoryAmount(soNguoi, dot.getDinhMuc(), soThang));
+    private ThuPhiHoKhau thuKhoanBatBuocMoi(HoKhau hoKhau, DotThuPhi dot, LocalDate ngayThu) {
+        Set<Long> nguoi = nhanKhauRepo.nguoiPhaiTinhPhi(hoKhau.getId(), dot.getId(), ngayThu);
+        if (nguoi.isEmpty()) {
+            throw new BusinessException("Hộ " + hoKhau.getSoHoKhau() + " không có ai phải tính phí trong đợt này");
+        }
+        return taoKhoanBatBuoc(hoKhau, dot, nguoi);
     }
 
-    private ThuPhiHoKhau taoKhoan(HoKhau hoKhau, DotThuPhi dot, int soNguoi, BigDecimal soTien) {
+    private ThuPhiHoKhau taoKhoanBatBuoc(HoKhau hoKhau, DotThuPhi dot, Set<Long> nguoi) {
+        long soThang = calculateMonths(dot.getNgayBatDau(), dot.getNgayKetThuc());
+        return taoKhoan(hoKhau, dot, nguoi, calculateMandatoryAmount(nguoi.size(), dot.getDinhMuc(), soThang));
+    }
+
+    private ThuPhiHoKhau taoKhoan(HoKhau hoKhau, DotThuPhi dot, Set<Long> nguoi, BigDecimal soTien) {
         return repo.saveAndFlush(ThuPhiHoKhau.builder()
                 .hoKhau(hoKhau)
                 .dotThuPhi(dot)
-                .soNguoi(soNguoi)
+                .soNguoi(nguoi.size())
+                .nguoiTinhPhi(new HashSet<>(nguoi))
                 .tongPhi(soTien)
                 .trangThai(TrangThaiThuPhi.CHUA_NOP)
                 .build());
@@ -446,10 +464,10 @@ public class ThuPhiHoKhauService {
         return end != null && today.isAfter(end) ? end : today;
     }
 
-    private Map<Long, Long> demNguoiTheoHo(LocalDate ngay) {
-        return nhanKhauRepo.countActiveMembersByHoKhau(ngay).stream()
-                .filter(r -> r.getHoKhauId() != null)
-                .collect(Collectors.toMap(NhanKhauRepository.SoNguoiTheoHo::getHoKhauId, NhanKhauRepository.SoNguoiTheoHo::getSoNguoi));
+    private Map<Long, Set<Long>> nguoiTheoHo(DotThuPhi dot, LocalDate ngay) {
+        return nhanKhauRepo.nguoiPhaiTinhPhi(dot.getId(), ngay).stream()
+                .collect(Collectors.groupingBy(NhanKhauRepository.NguoiCuaHo::getHoKhauId,
+                        Collectors.mapping(NhanKhauRepository.NguoiCuaHo::getId, Collectors.toSet())));
     }
 
     /**
@@ -467,14 +485,6 @@ public class ThuPhiHoKhauService {
         }
 
         return normalized;
-    }
-
-    private int countEligibleMembers(Long hoKhauId, LocalDate refDate) {
-        if (hoKhauId == null || refDate == null) {
-            return 0;
-        }
-        long count = nhanKhauRepo.countActiveMembers(hoKhauId, refDate);
-        return (int) count;
     }
 
     private BigDecimal calculateMandatoryAmount(int numberOfPeople, BigDecimal dinhMuc, long soThang) {
