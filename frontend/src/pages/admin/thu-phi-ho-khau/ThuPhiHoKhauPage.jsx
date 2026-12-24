@@ -7,10 +7,12 @@ import {
   getThuPhiOverview,
   getThuPhiByDot,
 } from "../../../api/thuPhiHoKhauApi";
+import { taiBienLai, xuatCongNo } from "../../../api/baoCaoApi";
 import { getAllHoKhau } from "../../../api/hoKhauApi";
 import { getAllDotThuPhi, phatHanhDotThuPhi } from "../../../api/dotThuPhiApi";
 import { taoThanhToanOnline } from "../../../api/thanhToanApi";
 import DataTable from "../../../components/ui/DataTable";
+import DownloadButton from "../../../components/ui/DownloadButton";
 import EmptyState from "../../../components/ui/EmptyState";
 import ErrorAlert from "../../../components/ui/ErrorAlert";
 import Field from "../../../components/ui/Field";
@@ -326,6 +328,14 @@ function ThuPhiHoKhauPage() {
                 <button type="button" className="btn btn-quiet btn-sm" onClick={() => handleOpenDetail(hk)}>
                   Chi tiết
                 </button>
+                <DownloadButton
+                  className="btn btn-quiet btn-sm"
+                  icon={false}
+                  onDownload={() => taiBienLai(hk.id)}
+                  aria-label={`Tải biên lai hộ ${hk.soHoKhau}`}
+                >
+                  Biên lai
+                </DownloadButton>
                 <button type="button" className="btn btn-danger-quiet btn-sm" onClick={() => handleDelete(hk)}>
                   Xóa
                 </button>
@@ -492,6 +502,14 @@ function ThuPhiHoKhauPage() {
         className: "actions",
         cell: (item) => (
           <div className="row-actions">
+            <DownloadButton
+              className="btn btn-quiet btn-sm"
+              icon={false}
+              onDownload={() => taiBienLai(item.id)}
+              aria-label={`Tải biên lai hộ ${item.soHoKhau}`}
+            >
+              Biên lai
+            </DownloadButton>
             <button type="button" className="btn btn-danger-quiet btn-sm" onClick={() => handleDelete(item)}>
               Xóa
             </button>
@@ -642,6 +660,7 @@ function ThuPhiHoKhauPage() {
           <Icon name="refresh" />
           Làm mới
         </button>
+        <DownloadButton onDownload={xuatCongNo}>Xuất công nợ mọi đợt</DownloadButton>
         {canEdit && isBatBuoc && (
           <button type="button" className="btn btn-primary" onClick={handlePhatHanh} disabled={isSubmitting}>
             <Icon name="check" />

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getHoCuaToi, getKhoanThuCuaToi, kiemTraGiaoDichCuaToi, nopTien } from "../../api/cuDanApi";
+import { getHoCuaToi, getKhoanThuCuaToi, kiemTraGiaoDichCuaToi, nopTien, taiBienLaiCuaToi } from "../../api/cuDanApi";
+import DownloadButton from "../../components/ui/DownloadButton";
 import EmptyState from "../../components/ui/EmptyState";
 import ErrorAlert from "../../components/ui/ErrorAlert";
 import HouseholdNumber from "../../components/ui/HouseholdNumber";
@@ -190,6 +191,13 @@ function CuDanPage() {
                 {k.trangThai === "NOP_THUA" && (
                   <p>Khoản này bị nộp hai lần. Vui lòng liên hệ kế toán để nhận lại phần thừa.</p>
                 )}
+                <DownloadButton
+                  className="btn btn-quiet btn-sm"
+                  onDownload={() => taiBienLaiCuaToi(k.id)}
+                  aria-label={`Tải biên lai ${k.tenDot}`}
+                >
+                  Tải biên lai
+                </DownloadButton>
               </li>
             ))}
           </ul>
