@@ -3,9 +3,11 @@ package com.example.quanlydancu.baocao;
 import org.apache.poi.ss.usermodel.BorderStyle;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.DataValidationHelper;
 import org.apache.poi.ss.usermodel.Font;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.util.CellRangeAddressList;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
 import java.io.ByteArrayOutputStream;
@@ -16,10 +18,10 @@ import java.util.List;
 import java.util.function.Function;
 
 /** File Excel gồm nhiều sheet dạng bảng: dòng đầu là tên cột, đứng yên khi cuộn. */
-final class BangTinh implements AutoCloseable {
+public final class BangTinh implements AutoCloseable {
 
     /** @param rong độ rộng cột tính theo số ký tự */
-    record Cot<T>(String ten, int rong, Function<T, Object> giaTri) {}
+    public record Cot<T>(String ten, int rong, Function<T, Object> giaTri) {}
 
     private final XSSFWorkbook file = new XSSFWorkbook();
     private final CellStyle chu = kieu("@", false);
@@ -29,7 +31,7 @@ final class BangTinh implements AutoCloseable {
     private final CellStyle soDam = kieu("#,##0", true);
 
     /** @param tong giá trị của dòng tổng theo từng cột, bỏ trống nếu không cần */
-    <T> BangTinh sheet(String ten, List<Cot<T>> cot, List<T> dong, Object... tong) {
+    public <T> BangTinh sheet(String ten, List<Cot<T>> cot, List<T> dong, Object... tong) {
         Sheet sheet = file.createSheet(ten);
         Row dau = sheet.createRow(0);
         for (int c = 0; c < cot.size(); c++) {
@@ -52,7 +54,25 @@ final class BangTinh implements AutoCloseable {
         return this;
     }
 
-    byte[] xong() {
+    /** Ô còn trống của sheet nhận mọi thứ gõ vào như chữ: không mất số 0 đầu, không bị Excel tự đổi ngày. */
+    public BangTinh nhanChu(String ten) {
+        Sheet sheet = file.getSheet(ten);
+        for (int c = 0; c < sheet.getRow(0).getLastCellNum(); c++) {
+            sheet.setDefaultColumnStyle(c, chu);
+        }
+        return this;
+    }
+
+    /** Danh sách chọn cho một cột, tính từ dòng thứ hai. */
+    public BangTinh luaChon(String ten, int cot, int soDong, String... giaTri) {
+        Sheet sheet = file.getSheet(ten);
+        DataValidationHelper h = sheet.getDataValidationHelper();
+        sheet.addValidationData(h.createValidation(h.createExplicitListConstraint(giaTri),
+                new CellRangeAddressList(1, soDong, cot, cot)));
+        return this;
+    }
+
+    public byte[] xong() {
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             file.write(out);
             return out.toByteArray();

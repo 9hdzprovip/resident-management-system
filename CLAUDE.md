@@ -51,6 +51,8 @@ npm test           # Vitest; một file: npx vitest run src/utils/cccd.test.js
 
 **Báo cáo** nằm ở package `baocao`: Excel qua `BangTinh` (Apache POI), biên lai PDF qua `BienLaiService` (OpenPDF, font Barlow trong `resources/fonts`). Danh sách hộ lấy từ `HoKhauService` để CCCD được che theo vai trò. Cư dân tải được biên lai của hộ mình nên không in tên đăng nhập hay ghi chú của cán bộ. Frontend tải file bằng `taiTep` và `DownloadButton`.
 
+**Nhập Excel** nằm ở package `nhaplieu`: `/kiem-tra` chỉ đọc thử và trả danh sách ô sai, `POST /api/nhap-lieu` kiểm tra lại rồi ghi cả file trong một transaction qua `HoKhauService`/`NhanKhauService`. Tên cột trùng với file xuất của báo cáo, đổi tên cột phải đổi cả hai nơi. Người nhập vào luôn là thường trú.
+
 **Entity giữ khoá ngoại hai kiểu.** `NhanKhau` và `BienDong` ghi qua trường `Long hoKhauId`, còn quan hệ `hoKhau` là chỉ đọc (`insertable = false`). `ThuPhiHoKhau` thì dùng quan hệ thật.
 
 **Xoá hộ khẩu và nhân khẩu là xoá mềm** (`ngay_xoa`). Truy vấn mới phải dùng các hàm `...NgayXoaIsNull` của repository; `findById`/`findAll` vẫn trả bản ghi đã xoá.

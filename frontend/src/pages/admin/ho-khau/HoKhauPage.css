@@ -56,3 +56,15 @@
     width: 140px;
   }
 }
+
+.import-body {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  justify-items: start;
+}
+
+.import-body > .field,
+.import-result {
+  width: 100%;
+}

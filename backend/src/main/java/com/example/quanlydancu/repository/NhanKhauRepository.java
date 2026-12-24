@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -23,6 +24,10 @@ public interface NhanKhauRepository extends JpaRepository<NhanKhau, Long> {
     // --- Kiểm tra CCCD có tồn tại không (trả về boolean để tránh lỗi unique result)
     boolean existsByCmndCccdAndNgayXoaIsNull(String cmndCccd);
     boolean existsByCmndCccdAndIdNotAndNgayXoaIsNull(String cmndCccd, Long id);
+
+    /** Những số trong danh sách đã thuộc về một người khác, hỏi một lần cho cả file nhập. */
+    @Query("SELECT n.cmndCccd FROM NhanKhau n WHERE n.ngayXoa IS NULL AND n.cmndCccd IN :so")
+    Set<String> cccdDaCo(@Param("so") Collection<String> so);
 
     // --- Người phải tính phí vào một ngày: trừ người đã khai tử, người đang tạm vắng,
     // --- và người đã nằm trong một khoản còn hiệu lực của đợt đó (ví dụ vừa tách từ hộ đã chốt khoản)
