@@ -16,6 +16,7 @@ import { calculateAge, validateCccd } from "../../../utils/cccd";
 import { formatDate, formatNumber, normalizeText } from "../../../utils/format";
 import { apiErrorMessage } from "../../../utils/apiError";
 import CapTaiKhoanModal from "./CapTaiKhoanModal";
+import TachNhapHoModal from "./TachNhapHoModal";
 import "./HoKhauPage.css";
 
 const EMPTY_FORM = { soHoKhau: "", tenChuHo: "", diaChi: "" };
@@ -47,6 +48,7 @@ function HoKhauPage() {
   const [submitError, setSubmitError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [taiKhoanMoi, setTaiKhoanMoi] = useState(null);
+  const [hoTachNhap, setHoTachNhap] = useState(null);
   const role = localStorage.getItem("role");
   const canEdit = role === "ADMIN" || role === "TOTRUONG";
 
@@ -235,6 +237,9 @@ function HoKhauPage() {
               Cấp tài khoản
             </button>
           )}
+          <button type="button" className="btn btn-quiet btn-sm" onClick={() => setHoTachNhap(hk)}>
+            Tách, nhập
+          </button>
           <button type="button" className="btn btn-quiet btn-sm" onClick={() => handleOpenModal(hk)}>
             Sửa
           </button>
@@ -307,6 +312,19 @@ function HoKhauPage() {
             }
           />
         )
+      )}
+
+      {hoTachNhap && (
+        <TachNhapHoModal
+          hoKhau={hoTachNhap}
+          hoKhaus={hoKhaus}
+          onClose={() => setHoTachNhap(null)}
+          onDone={(message) => {
+            setHoTachNhap(null);
+            notify(message);
+            loadHoKhaus();
+          }}
+        />
       )}
 
       {taiKhoanMoi && <CapTaiKhoanModal taiKhoan={taiKhoanMoi} onClose={() => setTaiKhoanMoi(null)} />}
