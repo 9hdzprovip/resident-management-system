@@ -9,7 +9,8 @@ Hiện trạng: giai đoạn 0 đến 3 đã làm trên nhánh `feature/nang-cap
 | 1 | Nền tảng: migration, test, CI, nâng phiên bản | Cần có trước khi làm thanh toán | Xong |
 | 2 | Khoản phải thu (công nợ) | Chưa có thứ để gắn mã thanh toán | Xong |
 | 3 | Thanh toán online: VNPAY sandbox, IPN, đối soát | Mục tiêu chính | Xong, còn thử sandbox thật |
-| 4 | Thông báo, cổng cư dân, báo cáo | Dùng dữ liệu từ giai đoạn 2 và 3 | Chưa làm |
+| 4A | Cổng cư dân: người dân tự vào web nộp tiền | Dùng thẳng phần VNPAY của giai đoạn 3 | **Làm tiếp theo** |
+| 4B | Thông báo, báo cáo, nhập liệu | Dùng dữ liệu từ giai đoạn 2 và 3 | Chưa làm |
 | 5 | Mở rộng | Khi có nhu cầu thật | Chưa làm |
 
 Giai đoạn 0, 1, 2 là điều kiện bắt buộc của giai đoạn 3.
@@ -162,10 +163,94 @@ com.example.quanlydancu.payment
 | SePay | Muốn một QR cố định cho mỗi hộ | Khớp theo nội dung chuyển khoản, chống trùng theo `id` |
 | API trực tiếp của ngân hàng | Quy mô lớn, có pháp nhân | Thông tư 64/2024/TT-NHNN yêu cầu hợp đồng với ngân hàng |
 
-## Giai đoạn 4: Giá trị cho người dùng
+## Giai đoạn 4A: Cổng cư dân, người dân tự vào web nộp tiền
+
+**Làm tiếp từ đây.** Chưa có dòng code nào.
+
+**Kết quả mong muốn:** cư dân mở web trên điện thoại, đăng nhập, thấy các khoản hộ mình phải nộp, bấm "Nộp tiền", trả qua VNPAY rồi thấy khoản chuyển thành "Đã nộp". Kế toán không phải làm gì.
+
+Phần VNPAY, gạch nợ và đối soát ở giai đoạn 3 dùng lại nguyên vẹn. Việc mới là tài khoản cư dân, API chỉ trả dữ liệu của đúng một hộ, và giao diện riêng.
+
+### Các lựa chọn mặc định
+
+Đổi được, nhưng nên chốt trước khi viết code.
+
+| Câu hỏi | Chọn | Lý do |
+|---|---|---|
+| Ai tạo tài khoản? | ADMIN tạo cho từng hộ, đưa mật khẩu tạm cho chủ hộ | Tự đăng ký thì không có cách chắc chắn để biết người đăng ký thuộc hộ đó |
+| Mấy tài khoản một hộ? | Một, tên đăng nhập là số hộ khẩu | Đủ để nộp tiền, dễ nhớ |
+| Có cho tra cứu không cần đăng nhập? | Không | Số hộ khẩu dễ đoán (HK001, HK002...), ai cũng xem được tên và khoản nợ của nhà khác |
+| Cư dân thấy gì? | Số hộ, tên chủ hộ, địa chỉ, khoản phải nộp, lịch sử nộp | Chưa cần hiện CCCD hay danh sách nhân khẩu |
+| Khoản nào hiện ra? | Chỉ khoản **đã phát hành** của đợt bắt buộc | Dòng tạm tính còn thay đổi, không nên cho trả |
+
+### Bước 1: Tài khoản cư dân (backend)
+
+- Migration `V7__tai_khoan_cu_dan.sql`: thêm `ho_khau_id` (khoá ngoại tới `ho_khau`) và `phai_doi_mat_khau` vào `tai_khoan`; `CHECK` để `ho_khau_id` có giá trị khi và chỉ khi vai trò là `CU_DAN`; unique index trên `ho_khau_id`. Sửa entity `TaiKhoan` cho khớp vì `ddl-auto=validate`.
+- `POST /api/ho-khau/{id}/tai-khoan` (ADMIN): tạo tài khoản `CU_DAN` với mật khẩu tạm ngẫu nhiên và trả mật khẩu về **đúng một lần**. Gọi lại khi đã có tài khoản thì cấp mật khẩu tạm mới.
+- Giữ nguyên `RegisterRequestDto`: `POST /api/tai-khoan` vẫn chỉ nhận ba vai trò cán bộ, để không tạo được cư dân thiếu hộ.
+- `POST /api/auth/doi-mat-khau`: cần mật khẩu cũ. `LoginResponseDto` trả thêm `phaiDoiMatKhau`. Khi cờ này còn bật, các API `/api/cu-dan/**` phải từ chối, không chỉ chặn ở frontend.
+- Xoá hộ khẩu thì xoá luôn tài khoản cư dân của hộ. Số hộ khẩu đã xoá được phép dùng lại, nên giữ tài khoản cũ sẽ trùng tên đăng nhập, và chủ cũ vẫn đăng nhập được.
+
+### Bước 2: API cư dân (backend)
+
+| Endpoint | Việc |
+|---|---|
+| `GET /api/cu-dan/ho` | Số hộ, chủ hộ, địa chỉ |
+| `GET /api/cu-dan/khoan-thu` | Khoản đã phát hành của hộ, bỏ `DA_HUY`, khoản chưa nộp lên trước |
+| `POST /api/cu-dan/khoan-thu/{id}/thanh-toan` | Tạo giao dịch và URL VNPAY |
+| `POST /api/cu-dan/giao-dich/{maGiaoDich}/kiem-tra` | Xem kết quả giao dịch |
+
+Tất cả dùng `@PreAuthorize("hasAuthority('CU_DAN')")` và đặt trong một controller riêng.
+
+**Quy tắc quan trọng nhất:** API cư dân không bao giờ nhận `hoKhauId` từ client. Backend tìm hộ từ tài khoản đang đăng nhập, đọc lại DB ở mỗi request. Nhờ vậy tài khoản bị xoá thì mất quyền ngay, dù JWT còn hạn tới 24 giờ.
+
+- Khoản hoặc giao dịch của hộ khác trả **404**, không trả 403, để không lộ là mã đó có tồn tại.
+- Gọi lại `ThanhToanVnpayService.tao(...)` sau khi đã kiểm tra khoản thuộc hộ. Không đi đường `layHoacTaoKhoanBatBuoc` để tạo khoản mới từ phía cư dân.
+- Dùng DTO riêng, không trả `nguoiThucHien` hay `ghiChu` của cán bộ.
+- Các API hiện có đều liệt kê rõ vai trò trong `@PreAuthorize` nên `CU_DAN` tự động bị 403. Thêm test để giữ điều này khi có API mới.
+
+### Bước 3: Trang kết quả dùng chung
+
+`VNPAY_RETURN_URL` đang trỏ về `/admin/thanh-toan/ket-qua`, trang chỉ cho ADMIN và KETOAN. Để nguyên thì cư dân trả tiền xong sẽ gặp "Không có quyền".
+
+- Thêm route `/thanh-toan/ket-qua`, chuyển tiếp theo vai trò sang trang của cán bộ hoặc của cư dân và **giữ nguyên query string**. Hết phiên thì cho đăng nhập lại rồi quay về đúng chỗ.
+- Tách phần hiển thị của `KetQuaThanhToanPage` thành component dùng chung, nhận hàm kiểm tra giao dịch và đường dẫn quay về.
+- Đổi URL ở `application.properties`, `backend/.env.example`, `docker-compose.yml`, và `backend/.env` trên từng máy.
+
+### Bước 4: Giao diện cư dân (frontend)
+
+- Route `/cu-dan` bọc bằng `RequireRole roles={["CU_DAN"]}`, layout riêng không có menu trái, làm cho điện thoại trước.
+- Trang chính: tên hộ, tổng còn phải nộp, danh sách khoản chưa nộp có nút "Nộp tiền", bên dưới là lịch sử đã nộp. Hộ không nợ thì nói rõ "Hộ mình đã nộp đủ".
+- Trang đổi mật khẩu, bắt buộc ở lần đăng nhập đầu.
+- Đăng nhập: bỏ ô chọn vai trò, chuyển trang theo `role` backend trả về. Cư dân không cần biết mình thuộc vai trò nào. Hiện `LoginPage` luôn đưa về `/admin`, phải sửa cả hai chỗ (đã đăng nhập sẵn và vừa đăng nhập xong).
+- Bọc `/admin` để `CU_DAN` gõ thẳng địa chỉ thì được đưa về `/cu-dan`.
+- Trang Hộ khẩu: ADMIN có nút "Cấp tài khoản", hiện mật khẩu tạm một lần kèm nút sao chép.
+- Tuân theo `DESIGN.md`, dùng lại `StatusBadge`, `HouseholdNumber`, `Modal`, `Field`.
+
+### Bước 5: Chống trả hai lần và chuẩn bị đưa lên mạng
+
+- **Trả trùng:** cư dân bấm "Nộp tiền" ở hai tab có thể trả hai lần, khoản thành `NOP_THUA`. Nếu khoản đang có giao dịch `CHO`, hiện "Đang chờ kết quả" với nút "Kiểm tra lại", và hỏi lại trước khi cho tạo giao dịch mới.
+- **Dò mật khẩu:** đăng nhập hiện chưa giới hạn số lần thử. Thêm giới hạn trước khi cho người ngoài vào, ví dụ `limit_req` của nginx cho `/api/auth/login`.
+- **`VNPAY_GIA_LAP` phải là `false`** khi cho cư dân dùng: trang giả lập cho phép tự bấm "Thanh toán thành công".
+- **Thử bằng điện thoại thật:** chạy Docker Compose, mở tunnel HTTPS vào cổng 8088, đặt `VNPAY_RETURN_URL` và `CORS_ALLOWED_ORIGINS` theo địa chỉ tunnel. `docker-compose.yml` đang viết cứng hai biến này nên phải đổi thành đọc từ môi trường.
+
+### Test bắt buộc
+
+1. Cư dân hộ A gọi khoản và giao dịch của hộ B: 404, không có giao dịch nào được tạo.
+2. `CU_DAN` gọi từng API của cán bộ: 403.
+3. Chưa đổi mật khẩu tạm thì chưa xem và chưa nộp được.
+4. Tài khoản đã xoá hoặc hộ đã xoá, dùng token cũ: bị từ chối.
+5. Trả thành công (chế độ giả lập): khoản thành `DA_NOP`, trang Đối soát của kế toán thấy giao dịch.
+6. Trả thất bại hoặc huỷ giữa chừng: khoản vẫn `CHUA_NOP`, nộp lại được.
+7. Khoản đã nộp hoặc đã huỷ: không tạo được giao dịch mới.
+
+**Xong khi:** từ một tài khoản mới cấp, đi hết đường đăng nhập, đổi mật khẩu, nộp tiền, thấy "Đã nộp" trên màn hình điện thoại, và cả bảy test trên đều xanh.
+
+**Để sau:** quên mật khẩu qua email, xem và báo sai thông tin nhân khẩu, đóng góp tự nguyện online, tải biên lai PDF.
+
+## Giai đoạn 4B: Giá trị khác cho người dùng
 
 - **Thông báo:** nhắc hạn và gửi biên nhận qua email trước, Zalo ZNS sau (cần đăng ký mẫu tin).
-- **Cổng cư dân:** vai trò `CU_DAN` gắn với một hộ, chỉ xem dữ liệu hộ mình và tự thanh toán. Mọi truy vấn phải lọc theo hộ ở backend.
 - **Báo cáo:** xuất Excel danh sách hộ, công nợ, sổ thu; biên lai PDF.
 - **Nhập liệu:** import hộ khẩu, nhân khẩu từ Excel, có bước xem trước lỗi.
 - **Nghiệp vụ còn thiếu:** tách hộ, nhập hộ (enum có sẵn `TACH_HO`, `NHAP_HO` nhưng chưa có chức năng); tự hết hạn tạm trú, tạm vắng.

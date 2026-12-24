@@ -124,6 +124,28 @@ cd frontend && npm test && npm run lint
 ### Tài khoản đầu tiên
 Database mới không có dữ liệu mẫu. Đặt `ADMIN_PASSWORD` trong `backend/.env`, backend tự tạo tài khoản ADMIN khi khởi động nếu chưa có. Các tài khoản khác do ADMIN tạo trong trang Tài khoản.
 
+## Làm tiếp trên máy khác
+```
+git fetch
+git switch feature/nang-cap
+git pull
+cd frontend && npm ci
+```
+`backend/.env` không nằm trong git, máy mới phải tạo lại theo mục "Start backend". Muốn thử nộp tiền thì đặt `VNPAY_GIA_LAP=true`.
+
+### Skill thiết kế giao diện cho Claude Code
+Giao diện được làm bằng skill [impeccable](https://github.com/pbakaus/impeccable) (bản 4.13.20). Skill không nằm trong repo, cài ở thư mục gốc của project:
+```
+npx impeccable install --providers=claude --scope=project --no-hooks
+```
+Cài xong thì mở lại Claude Code. Bỏ `--no-hooks` nếu muốn skill tự kiểm tra mỗi khi sửa file giao diện.
+
+- Gọi skill: gõ `/impeccable` kèm yêu cầu, ví dụ `/impeccable polish trang Thu phí`.
+- Skill đọc `PRODUCT.md` và `DESIGN.md` để giữ đúng phong cách, nên không cần chạy lại `/impeccable init`.
+- Không bắt buộc: thiếu skill thì web vẫn chạy bình thường.
+
+Việc tiếp theo là **giai đoạn 4A** trong [docs/ROADMAP.md](docs/ROADMAP.md). Có thể bắt đầu bằng câu: "Đọc giai đoạn 4A trong docs/ROADMAP.md rồi làm bước 1".
+
 ## Tài liệu tham khảo
 - [docs/ROADMAP.md](docs/ROADMAP.md): lộ trình nâng cấp
 - Swagger UI: http://localhost:8080/swagger-ui/index.html
