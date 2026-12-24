@@ -16,11 +16,13 @@ import com.example.quanlydancu.repository.GiaoDichThanhToanRepository;
 import com.example.quanlydancu.repository.HoKhauRepository;
 import com.example.quanlydancu.repository.TaiKhoanRepository;
 import com.example.quanlydancu.repository.ThuPhiHoKhauRepository;
+import com.example.quanlydancu.thongbao.EmailProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
 import java.util.List;
@@ -40,10 +42,21 @@ public class CuDanService {
     private final GiaoDichThanhToanRepository giaoDichRepo;
     private final ThanhToanOnlineService thanhToan;
     private final BienLaiService bienLai;
+    private final EmailProperties email;
 
     public CuDanHoDto ho(Authentication auth) {
         HoKhau ho = hoCuaToi(auth);
-        return new CuDanHoDto(ho.getSoHoKhau(), ho.getTenChuHo(), ho.getDiaChi());
+        return new CuDanHoDto(ho.getSoHoKhau(), ho.getTenChuHo(), ho.getDiaChi(), taiKhoanCua(ho).getEmail(), email.bat());
+    }
+
+    /** @param diaChi chuỗi rỗng là thôi nhận thông báo */
+    @Transactional
+    public void doiEmail(String diaChi, Authentication auth) {
+        taiKhoanCua(hoCuaToi(auth)).setEmail(diaChi.isEmpty() ? null : diaChi);
+    }
+
+    private TaiKhoan taiKhoanCua(HoKhau ho) {
+        return taiKhoanRepo.findByHoKhauId(ho.getId()).orElseThrow();
     }
 
     public List<CuDanKhoanThuDto> khoanThu(Authentication auth) {

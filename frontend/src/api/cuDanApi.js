@@ -1,7 +1,7 @@
 import apiClient from "./apiClient";
 import { taiTep } from "./taiTep";
 
-/** Hộ gắn với tài khoản đang đăng nhập: {soHoKhau, tenChuHo, diaChi} */
+/** Hộ gắn với tài khoản đang đăng nhập: {soHoKhau, tenChuHo, diaChi, email, coGuiEmail} */
 export const getHoCuaToi = async () => {
   const response = await apiClient.get("/cu-dan/ho");
   return response.data;
@@ -29,3 +29,6 @@ export const kiemTraGiaoDichCuaToi = async (maGiaoDich) => {
 
 /** Biên lai PDF của khoản hộ mình đã nộp */
 export const taiBienLaiCuaToi = (khoanId) => taiTep(`/cu-dan/khoan-thu/${khoanId}/bien-lai`);
+
+/** Email nhận biên lai và nhắc hạn; chuỗi rỗng là thôi nhận */
+export const doiEmailCuaToi = (email) => apiClient.put("/cu-dan/email", { email });

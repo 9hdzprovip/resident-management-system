@@ -30,6 +30,7 @@ resident-management-system/
 │       ├── payment/                  # VNPAY, đối soát
 │       ├── baocao/                   # Xuất Excel, biên lai PDF
 │       ├── nhaplieu/                 # Nhập hộ khẩu, nhân khẩu từ Excel
+│       ├── thongbao/                 # Email biên lai, nhắc hạn
 │       └── exception/
 ├── frontend/                         # React + Vite
 │   └── src/
@@ -116,6 +117,11 @@ Dùng bản Docker, một tunnel vào cổng 8088 là đủ cho cả web lẫn I
 
 Vào trang Thu Phí Hộ Khẩu, chọn một đợt bắt buộc, bấm "Thu online" ở hộ chưa nộp. Kết quả xem ở trang Đối Soát.
 
+## Gửi email cho cư dân
+Điền `MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` trong `backend/.env` rồi khởi động lại backend; để trống `MAIL_HOST` là tắt. Dùng Gmail thì phải tạo mật khẩu ứng dụng. Cư dân tự nhập email ở cuối trang chính của cổng cư dân.
+
+Thử trên máy mà không gửi ra ngoài: `docker run --rm -p 1025:1025 -p 8025:8025 axllent/mailpit`, đặt `MAIL_HOST=localhost`, `MAIL_PORT=1025`, `MAIL_AUTH=false`, `MAIL_FROM=thu@example.com`, rồi xem thư ở http://localhost:8025.
+
 ## Kiểm thử
 ```
 cd backend && ./mvnw test      # cần Docker đang chạy
@@ -144,7 +150,7 @@ Database mới không có dữ liệu mẫu. Đặt `ADMIN_PASSWORD` trong `back
 ## Làm tiếp trên máy khác
 ```
 git fetch
-git switch feature/nang-cap
+git switch main
 git pull
 cd frontend && npm ci
 ```
@@ -161,7 +167,7 @@ Cài xong thì mở lại Claude Code. Bỏ `--no-hooks` nếu muốn skill tự
 - Skill đọc `PRODUCT.md` và `DESIGN.md` để giữ đúng phong cách, nên không cần chạy lại `/impeccable init`.
 - Không bắt buộc: thiếu skill thì web vẫn chạy bình thường.
 
-Việc tiếp theo là **giai đoạn 4A** trong [docs/ROADMAP.md](docs/ROADMAP.md). Có thể bắt đầu bằng câu: "Đọc giai đoạn 4A trong docs/ROADMAP.md rồi làm bước 1".
+Giai đoạn 0 đến 4B trong [docs/ROADMAP.md](docs/ROADMAP.md) đã xong, trừ Zalo ZNS. Giai đoạn 5 chỉ làm khi có nhu cầu thật.
 
 ## Tài liệu tham khảo
 - [docs/ROADMAP.md](docs/ROADMAP.md): lộ trình nâng cấp
