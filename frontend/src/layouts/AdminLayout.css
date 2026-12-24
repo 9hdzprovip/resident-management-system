@@ -150,6 +150,11 @@
 }
 
 @media (max-width: 900px) {
+  /* Thanh đầu trang dính cố định, chừa chỗ khi bảng tự cuộn về đầu lúc chuyển trang */
+  .table-wrap {
+    scroll-margin-top: 76px;
+  }
+
   .shell {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr;
