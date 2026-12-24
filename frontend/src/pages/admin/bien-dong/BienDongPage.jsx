@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { getAllBienDong } from "../../../api/bienDongApi";
 import { getAllHoKhau } from "../../../api/hoKhauApi";
 import { getAllNhanKhau } from "../../../api/nhanKhauApi";
-import NoPermission from "../../../components/NoPermission";
 import "./BienDongPage.css";
 
 function BienDongPage() {
@@ -11,13 +10,7 @@ function BienDongPage() {
   const [nhanKhaus, setNhanKhaus] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const role = localStorage.getItem("role");
 
-  // Kiểm tra quyền: ADMIN, TOTRUONG, KETOAN
-  const allowedRoles = ["ADMIN", "TOTRUONG", "KETOAN"];
-  if (!allowedRoles.includes(role)) {
-    return <NoPermission />;
-  }
 
   useEffect(() => {
     loadAllData();
@@ -95,12 +88,13 @@ function BienDongPage() {
               <th>Thời gian</th>
               <th>Số hộ khẩu</th>
               <th>Tên nhân khẩu</th>
+              <th>Người thực hiện</th>
             </tr>
           </thead>
           <tbody>
             {bienDongs.length === 0 ? (
               <tr>
-                <td colSpan="6" className="empty-message">
+                <td colSpan="7" className="empty-message">
                   Chưa có biến động nào
                 </td>
               </tr>
@@ -121,6 +115,7 @@ function BienDongPage() {
                   </td>
                   <td>{getSoHoKhau(bd.hoKhauId)}</td>
                   <td>{getTenNhanKhau(bd.nhanKhauId)}</td>
+                  <td>{bd.nguoiThucHien || "-"}</td>
                 </tr>
               ))
             )}

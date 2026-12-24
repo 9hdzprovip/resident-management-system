@@ -6,14 +6,14 @@ import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.security.Key;
 import java.time.Duration;
 import java.util.Date;
+import javax.crypto.SecretKey;
 
 @Component
 public class JwtUtil {
 
-    private final Key key;
+    private final SecretKey key;
     private final Duration thoiHan;
 
     public JwtUtil(@Value("${app.jwt.secret}") String secret, @Value("${app.jwt.expiration}") Duration thoiHan) {
@@ -27,15 +27,15 @@ public class JwtUtil {
     public String generateToken(String username, String role) {
         long now = System.currentTimeMillis();
         return Jwts.builder()
-                .setSubject(username)
+                .subject(username)
                 .claim("role", role)
-                .setIssuedAt(new Date(now))
-                .setExpiration(new Date(now + thoiHan.toMillis()))
-                .signWith(key, SignatureAlgorithm.HS256)
+                .issuedAt(new Date(now))
+                .expiration(new Date(now + thoiHan.toMillis()))
+                .signWith(key, Jwts.SIG.HS256)
                 .compact();
     }
 
     public Claims parseToken(String token) {
-        return Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token).getBody();
+        return Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
     }
 }

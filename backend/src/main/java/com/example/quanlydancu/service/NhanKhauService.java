@@ -56,6 +56,14 @@ public class NhanKhauService {
         return nhanKhaus.stream().map(this::toResponseDTO).collect(Collectors.toList());
     }
 
+    /** Gom nhân khẩu theo hộ trong một truy vấn, dùng khi liệt kê nhiều hộ. */
+    public Map<Long, List<NhanKhauResponseDto>> getAllGroupedByHoKhau() {
+        return nhanKhauRepo.findByNgayXoaIsNullOrderByIdAsc().stream()
+                .filter(nk -> nk.getHoKhauId() != null)
+                .map(this::toResponseDTO)
+                .collect(Collectors.groupingBy(NhanKhauResponseDto::getHoKhauId));
+    }
+
     // Thêm nhân khẩu mới (DTO)
     @Transactional
     public NhanKhauResponseDto create(NhanKhauRequestDto dto, Authentication auth) {

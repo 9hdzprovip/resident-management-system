@@ -9,6 +9,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,7 +21,7 @@ public class BienDongService {
     private final BienDongRepository bienDongRepository;
 
     public List<BienDongResponseDto> getAllDto() {
-        return bienDongRepository.findAll(Sort.by(Sort.Direction.DESC, "thoiGian"))
+        return bienDongRepository.findAll(Sort.by(Sort.Direction.DESC, "thoiGian", "id"))
                 .stream()
                 .map(this::toResponseDto)
                 .toList();
@@ -33,7 +35,9 @@ public class BienDongService {
 
     @Transactional
     public BienDong log(BienDongType type, String noiDung, Long hoKhauId, Long nhanKhauId) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         BienDong entity = BienDong.builder()
+                .nguoiThucHien(auth == null ? null : auth.getName())
                 .loai(type)
                 .noiDung(noiDung)
                 .thoiGian(LocalDateTime.now())
@@ -49,6 +53,7 @@ public class BienDongService {
                 .loai(entity.getLoai() != null ? entity.getLoai().name() : null)
                 .noiDung(entity.getNoiDung())
                 .thoiGian(entity.getThoiGian())
+                .nguoiThucHien(entity.getNguoiThucHien())
                 .hoKhauId(entity.getHoKhauId())
                 .nhanKhauId(entity.getNhanKhauId())
                 .build();

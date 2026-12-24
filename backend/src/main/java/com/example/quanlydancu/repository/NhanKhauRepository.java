@@ -35,6 +35,22 @@ public interface NhanKhauRepository extends JpaRepository<NhanKhau, Long> {
             """)
     long countActiveMembers(@Param("hoKhauId") Long hoKhauId, @Param("ngay") LocalDate ngay);
 
+    interface SoNguoiTheoHo {
+        Long getHoKhauId();
+        Long getSoNguoi();
+    }
+
+    // Cùng điều kiện với countActiveMembers, cho mọi hộ trong một truy vấn
+    @Query("""
+            SELECT n.hoKhauId AS hoKhauId, COUNT(n) AS soNguoi
+            FROM NhanKhau n
+            WHERE n.ngayXoa IS NULL
+              AND (n.trangThai IS NULL OR n.trangThai <> 'KHAI_TU')
+              AND (n.tamVangDen IS NULL OR n.tamVangDen < :ngay OR n.tamVangTu > :ngay)
+            GROUP BY n.hoKhauId
+            """)
+    List<SoNguoiTheoHo> countActiveMembersByHoKhau(@Param("ngay") LocalDate ngay);
+
     // --- Projection cho thống kê giới tính
     interface GenderCount {
         String getGioiTinh();

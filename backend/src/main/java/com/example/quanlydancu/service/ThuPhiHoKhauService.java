@@ -140,6 +140,10 @@ public class ThuPhiHoKhauService {
             Comparator.nullsLast(String::compareTo)));
         List<ThuPhiHoKhauResponseDto> rows = new ArrayList<>();
 
+        Map<Long, Long> soNguoiTheoHo = nhanKhauRepo.countActiveMembersByHoKhau(refDate).stream()
+                .filter(r -> r.getHoKhauId() != null)
+                .collect(Collectors.toMap(NhanKhauRepository.SoNguoiTheoHo::getHoKhauId, NhanKhauRepository.SoNguoiTheoHo::getSoNguoi));
+
         int totalHouseholds = households.size();
         int paidHouseholds = recordsByHousehold.size();
         BigDecimal tongDuKien = BigDecimal.ZERO;
@@ -159,7 +163,7 @@ public class ThuPhiHoKhauService {
                 continue;
             }
 
-            int soNguoi = countEligibleMembers(hoKhau.getId(), refDate);
+            int soNguoi = soNguoiTheoHo.getOrDefault(hoKhau.getId(), 0L).intValue();
             BigDecimal expected = calculateMandatoryAmount(soNguoi, dotThuPhi.getDinhMuc(), soThang);
             tongDuKien = tongDuKien.add(expected);
 

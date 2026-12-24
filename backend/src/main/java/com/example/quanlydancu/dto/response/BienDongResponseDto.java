@@ -30,6 +30,10 @@ public class BienDongResponseDto {
     @Schema(description = "Thời gian biến động")
     private LocalDateTime thoiGian;
 
+    @JsonProperty("nguoiThucHien")
+    @Schema(description = "Tên đăng nhập của người thực hiện")
+    private String nguoiThucHien;
+
     @JsonProperty("hoKhauId")
     @Schema(description = "ID hộ khẩu liên quan (có thể null)")
     private Long hoKhauId;

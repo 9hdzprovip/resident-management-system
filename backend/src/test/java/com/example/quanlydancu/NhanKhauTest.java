@@ -71,6 +71,13 @@ class NhanKhauTest extends IntegrationTest {
     }
 
     @Test
+    void nhatKyGhiNguoiThucHien() throws Exception {
+        goi("TOTRUONG", org.springframework.http.HttpMethod.POST, "/api/ho-khau",
+                Map.of("soHoKhau", "HK9", "tenChuHo", "A", "diaChi", "B")).andExpect(status().isCreated());
+        get("/api/bien-dong").andExpect(jsonPath("$[0].nguoiThucHien").value("totruong"));
+    }
+
+    @Test
     void loiCuaClientKhongTra500() throws Exception {
         get("/api/thu-phi-ho-khau/overview").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value(containsString("dotThuPhiId")));

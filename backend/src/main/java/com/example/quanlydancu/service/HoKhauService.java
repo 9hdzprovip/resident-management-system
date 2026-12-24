@@ -19,6 +19,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -35,8 +36,9 @@ public class HoKhauService {
 
     // Lấy tất cả hộ khẩu (DTO) - ordered by soHoKhau for stable UI display
     public List<HoKhauResponseDto> getAll() {
+        Map<Long, List<NhanKhauResponseDto>> theoHo = nhanKhauService.getAllGroupedByHoKhau();
         return hoKhauRepo.findByNgayXoaIsNullOrderByIdAsc().stream()
-                .map(this::toResponseDto)
+                .map(hk -> toResponseDto(hk, theoHo.getOrDefault(hk.getId(), List.of())))
                 .collect(Collectors.toList());
     }
 
@@ -124,18 +126,17 @@ public class HoKhauService {
 
     // Mapper: Entity -> Response DTO
     private HoKhauResponseDto toResponseDto(HoKhau hk) {
+        return toResponseDto(hk, nhanKhauService.getAllByHoKhauId(hk.getId()));
+    }
 
-        List<NhanKhauResponseDto> listNhanKhauDto;
-
-        listNhanKhauDto = nhanKhauService.getAllByHoKhauId(hk.getId());
-        
+    private HoKhauResponseDto toResponseDto(HoKhau hk, List<NhanKhauResponseDto> listNhanKhauDto) {
         return HoKhauResponseDto.builder()
                 .id(hk.getId())
                 .soHoKhau(hk.getSoHoKhau())
                 .tenChuHo(hk.getTenChuHo())
                 .diaChi(hk.getDiaChi())
                 .ngayTao(hk.getNgayTao())
-                .soThanhVien(listNhanKhauDto != null ? listNhanKhauDto.size() : 0)
+                .soThanhVien(listNhanKhauDto.size())
                 .listNhanKhau(listNhanKhauDto)
                 .build();
     }

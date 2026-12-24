@@ -42,6 +42,9 @@ public class BienDong {
     @JoinColumn(name = "nhan_khau_id", insertable = false, updatable = false)
     private NhanKhau nhanKhau;
 
+    @Column(name = "nguoi_thuc_hien")
+    private String nguoiThucHien;
+
     @PrePersist
     void onCreate() {
         if (thoiGian == null) thoiGian = LocalDateTime.now();
