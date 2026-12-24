@@ -21,7 +21,8 @@ Frontend (chạy trong `frontend/`):
 npm ci
 npm run dev        # http://localhost:5173
 npm run build
-npm run lint       # mã gốc đang có 24 lỗi sẵn, chủ yếu rules-of-hooks
+npm run lint
+npm test           # Vitest; một file: npx vitest run src/utils/cccd.test.js
 ```
 
 - Test tích hợp kế thừa `IntegrationTest`: gọi API qua MockMvc trên PostgreSQL thật, dữ liệu được dọn trước mỗi test.
@@ -30,7 +31,7 @@ npm run lint       # mã gốc đang có 24 lỗi sẵn, chủ yếu rules-of-ho
 
 ## Kiến trúc
 
-**Phân quyền** nằm ở `@PreAuthorize("hasAnyAuthority(...)")` trên từng method của controller; `SecurityConfig` chỉ yêu cầu đăng nhập. Vai trò là chuỗi `ADMIN`, `TOTRUONG` (sửa hộ/nhân khẩu), `KETOAN` (sửa thu phí), không có tiền tố `ROLE_`. Vai trò lấy từ claim `role` trong JWT, không đọc lại DB. Frontend kiểm tra vai trò lần nữa bằng `localStorage.role` trong `AdminLayout` và từng trang, nên đổi quyền phải sửa cả hai phía.
+**Phân quyền** nằm ở `@PreAuthorize("hasAnyAuthority(...)")` trên từng method của controller; `SecurityConfig` chỉ yêu cầu đăng nhập. Vai trò là chuỗi `ADMIN`, `TOTRUONG` (sửa hộ/nhân khẩu), `KETOAN` (sửa thu phí), không có tiền tố `ROLE_`. Vai trò lấy từ claim `role` trong JWT, không đọc lại DB. Frontend kiểm tra vai trò lần nữa bằng `localStorage.role`: `RequireRole` trong `AppRouter`, menu trong `AdminLayout`, và cờ `canEdit` ở từng trang, nên đổi quyền phải sửa cả hai phía.
 
 **Nhân khẩu kéo theo phí và nhật ký.** `NhanKhauService` là trung tâm: thay đổi nhân khẩu sẽ gọi `BienDongService.log(...)` và `ThuPhiHoKhauService.recalculateForHousehold(...)`. Thêm thao tác mới làm đổi số người trong hộ thì phải gọi cả hai.
 
@@ -38,10 +39,12 @@ npm run lint       # mã gốc đang có 24 lỗi sẵn, chủ yếu rules-of-ho
 - `thu_phi_ho_khau` chỉ có bản ghi khi hộ đã nộp (`DA_NOP`). `CHUA_NOP` không được lưu, chỉ được dựng khi gọi `/overview`. Vì vậy `recalculateForHousehold` thực tế gần như không cập nhật gì.
 - `BAT_BUOC`: `soNguoi × dinhMuc × soThang`, `soThang` đếm theo tháng lịch gồm cả hai đầu. Client không được gửi `tongPhi`.
 - `TU_NGUYEN`: client bắt buộc gửi `tongPhi`; `dinhMuc` luôn bằng 0.
-- Mỗi hộ một bản ghi cho mỗi đợt, chỉ kiểm tra trong service, DB không có unique.
+- Mỗi hộ một bản ghi cho mỗi đợt, có unique index ở DB.
 - Số người tính phí đến từ `NhanKhauRepository.countActiveMembers`.
 
 **Entity giữ khoá ngoại hai kiểu.** `NhanKhau` và `BienDong` ghi qua trường `Long hoKhauId`, còn quan hệ `hoKhau` là chỉ đọc (`insertable = false`). `ThuPhiHoKhau` thì dùng quan hệ thật.
+
+**Xoá hộ khẩu và nhân khẩu là xoá mềm** (`ngay_xoa`). Truy vấn mới phải dùng các hàm `...NgayXoaIsNull` của repository; `findById`/`findAll` vẫn trả bản ghi đã xoá.
 
 **Lỗi API:** ném `BadRequestException` (400), `NotFoundException` (404) hoặc `BusinessException` (422); `GlobalExceptionHandler` đổi thành `{status, message, errors}`. Frontend hiển thị thẳng `err.response.data.message`.
 
@@ -49,7 +52,7 @@ npm run lint       # mã gốc đang có 24 lỗi sẵn, chủ yếu rules-of-ho
 
 **Frontend:** mỗi module có `src/api/<ten>Api.js` và `src/pages/admin/<ten>/`. Tên thư mục trang trùng với đường dẫn route, dạng kebab-case. CSS là toàn cục, nhiều trang định nghĩa lại cùng class (`.btn-add`, `.modal-overlay`), nên thứ tự import trong `AppRouter.jsx` ảnh hưởng giao diện. Đồng bộ tên chủ hộ giữa hộ khẩu và nhân khẩu, và việc tạo hộ kèm chủ hộ (có rollback), đang do `HoKhauPage`/`NhanKhauPage` làm bằng nhiều lời gọi API, không phải backend.
 
-URL backend viết cứng ở hai nơi: `src/api/apiClient.js` và `src/pages/login/LoginPage.jsx`. Danh sách CORS nằm trong `SecurityConfig`.
+URL backend đọc từ `VITE_API_BASE_URL`, CORS đọc từ `CORS_ALLOWED_ORIGINS`. `docker-compose.yml` chạy cả hệ thống sau nginx ở cổng 8088.
 
 ## Kế hoạch
 

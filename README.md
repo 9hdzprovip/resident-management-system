@@ -85,7 +85,20 @@ npm run dev
 ```
 Frontend dev server: http://localhost:5173.
 
-## Phân quyền & tài khoản mẫu
+## Chạy bằng Docker
+```
+cp backend/.env.example backend/.env    # rồi điền JWT_SECRET và ADMIN_PASSWORD
+docker compose up -d --build
+```
+Mở http://localhost:8088.
+
+## Kiểm thử
+```
+cd backend && ./mvnw test      # cần Docker đang chạy
+cd frontend && npm test && npm run lint
+```
+
+## Phân quyền
 
 ### Hệ thống dùng 3 vai trò:
 - ADMIN
