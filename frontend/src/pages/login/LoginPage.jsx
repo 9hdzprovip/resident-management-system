@@ -2,7 +2,16 @@
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { loginApi } from "../../api/authApi";
+import ErrorAlert from "../../components/ui/ErrorAlert";
+import Field from "../../components/ui/Field";
+import Icon from "../../components/ui/Icon";
+import LogoMark from "../../components/ui/LogoMark";
+import Segmented from "../../components/ui/Segmented";
+import { ROLE_LABELS } from "../../utils/labels";
+import { apiErrorMessage } from "../../utils/apiError";
 import "./Login.css";
+
+const ROLE_OPTIONS = Object.entries(ROLE_LABELS).map(([value, label]) => ({ value, label }));
 
 function LoginPage() {
   const navigate = useNavigate();
@@ -15,146 +24,103 @@ function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   // Nếu đã đăng nhập rồi thì không cho ở lại /login nữa
-  const existingToken = localStorage.getItem("token");
-  const existingRole = localStorage.getItem("role");
-  if (existingToken && existingRole) {
+  if (localStorage.getItem("token") && localStorage.getItem("role")) {
     return <Navigate to="/admin" replace />;
   }
 
-  const handleLogin = async () => {
+  const handleLogin = async (e) => {
+    e.preventDefault();
     setError("");
 
     if (!username || !password) {
-      setError("Vui lòng nhập đầy đủ username và password");
+      setError("Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.");
       return;
     }
 
     try {
       setLoading(true);
-
       const data = await loginApi(username, password);
 
-      // Kiểm tra role backend trả về có khớp với role user chọn hay không
+      // Vai trò không khớp thì KHÔNG lưu token, coi như đăng nhập không hợp lệ
       if (data.role !== role) {
         setError("Vui lòng chọn đúng vai trò.");
-        return; // KHÔNG lưu token, coi như đăng nhập không hợp lệ
+        return;
       }
 
-      // Nếu đúng vai trò thì mới lưu
       localStorage.setItem("token", data.token);
       localStorage.setItem("username", data.username);
       localStorage.setItem("role", data.role);
-
-      // Redirect về trang admin bằng React Router (không reload toàn trang)
       navigate("/admin", { replace: true });
     } catch (err) {
       console.error(err);
-      setError(
-        err.response?.data?.message ||
-          "Không kết nối được máy chủ. Vui lòng thử lại."
-      );
+      setError(apiErrorMessage(err, "Không kết nối được máy chủ. Vui lòng thử lại."));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="login-background">
-      <div className="login-card">
-        {/* LEFT */}
-        <div className="login-left">
-          <img src="/logo.jpg" alt="Logo" className="login-logo" />
-          <h2 className="login-title-left">SKYLINE MANAGER</h2>
-        </div>
-
-        {/* RIGHT */}
-        <div className="login-right">
-          <h1 className="login-title">LOGIN</h1>
-
-          {/* RADIO CHỌN VAI TRÒ */}
-          <label className="login-label">Chọn vai trò</label>
-          <div className="role-group">
-            <label className="role-option">
-              <input
-                type="radio"
-                name="role"
-                value="ADMIN"
-                checked={role === "ADMIN"}
-                onChange={() => setRole("ADMIN")}
-              />
-              <span className="role-text">Admin</span>
-            </label>
-
-            <label className="role-option">
-              <input
-                type="radio"
-                name="role"
-                value="TOTRUONG"
-                checked={role === "TOTRUONG"}
-                onChange={() => setRole("TOTRUONG")}
-              />
-              <span className="role-text">Tổ trưởng</span>
-            </label>
-
-            <label className="role-option">
-              <input
-                type="radio"
-                name="role"
-                value="KETOAN"
-                checked={role === "KETOAN"}
-                onChange={() => setRole("KETOAN")}
-              />
-              <span className="role-text">Kế toán</span>
-            </label>
-          </div>
-
-          {/* USERNAME */}
-          <label className="login-label">Username</label>
-          <input
-            type="text"
-            placeholder="Enter your username"
-            className="login-input"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-          />
-
-          {/* PASSWORD */}
-          <label className="login-label">Password</label>
-          <div className="input-wrapper">
-            <input
-              type={showPass ? "text" : "password"}
-              placeholder="Enter your password"
-              className="login-input"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            <span className="eye-icon" onClick={() => setShowPass(!showPass)}>
-              {showPass ? (
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                  <circle cx="12" cy="12" r="3"></circle>
-                </svg>
-              ) : (
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-                  <line x1="1" y1="1" x2="23" y2="23"></line>
-                </svg>
-              )}
-            </span>
-          </div>
-
-          {error && <p className="login-error">{error}</p>}
-
-          <button
-            className="login-btn"
-            onClick={handleLogin}
-            disabled={loading}
-          >
-            {loading ? "Đang đăng nhập..." : "Login"}
-          </button>
+    <main className="login">
+      <div className="login-wall">
+        <div className="login-brand">
+          <LogoMark size={104} />
+          <p>SKYLINE MANAGER</p>
         </div>
       </div>
-    </div>
+
+      <form className="login-form" onSubmit={handleLogin} noValidate>
+        <div>
+          <h1>Đăng nhập</h1>
+          <p>Quản lý hộ khẩu, nhân khẩu và thu phí</p>
+        </div>
+
+        <ErrorAlert message={error} />
+
+        <div className="field">
+          <span className="login-role">Vai trò</span>
+          <Segmented label="Vai trò" options={ROLE_OPTIONS} value={role} onChange={setRole} />
+        </div>
+
+        <Field label="Tên đăng nhập">
+          {(p) => (
+            <input
+              {...p}
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+            />
+          )}
+        </Field>
+
+        <Field label="Mật khẩu">
+          {(p) => (
+            <div className="password">
+              <input
+                {...p}
+                type={showPass ? "text" : "password"}
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setShowPass(!showPass)}
+                aria-label={showPass ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+              >
+                <Icon name={showPass ? "eyeOff" : "eye"} size={20} />
+              </button>
+            </div>
+          )}
+        </Field>
+
+        <button type="submit" className="btn btn-primary" disabled={loading}>
+          {loading ? "Đang đăng nhập..." : "Đăng nhập"}
+        </button>
+      </form>
+    </main>
   );
 }
 

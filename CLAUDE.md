@@ -49,11 +49,11 @@ npm test           # Vitest; một file: npx vitest run src/utils/cccd.test.js
 
 **Xoá hộ khẩu và nhân khẩu là xoá mềm** (`ngay_xoa`). Truy vấn mới phải dùng các hàm `...NgayXoaIsNull` của repository; `findById`/`findAll` vẫn trả bản ghi đã xoá.
 
-**Lỗi API:** ném `BadRequestException` (400), `NotFoundException` (404) hoặc `BusinessException` (422); `GlobalExceptionHandler` đổi thành `{status, message, errors}`. Frontend hiển thị thẳng `err.response.data.message`.
+**Lỗi API:** ném `BadRequestException` (400), `NotFoundException` (404) hoặc `BusinessException` (422); `GlobalExceptionHandler` đổi thành `{status, message, errors}`. Frontend hiển thị `errors` nếu có, không thì `message`.
 
 **Cập nhật là partial update qua PUT:** trường `null` nghĩa là giữ nguyên, không có gì thay đổi thì trả 422. Do đó không thể xoá giá trị bằng cách gửi `null`.
 
-**Frontend:** mỗi module có `src/api/<ten>Api.js` và `src/pages/admin/<ten>/`. Tên thư mục trang trùng với đường dẫn route, dạng kebab-case. CSS là toàn cục, nhiều trang định nghĩa lại cùng class (`.btn-add`, `.modal-overlay`), nên thứ tự import trong `AppRouter.jsx` ảnh hưởng giao diện. Đồng bộ tên chủ hộ giữa hộ khẩu và nhân khẩu, và việc tạo hộ kèm chủ hộ (có rollback), đang do `HoKhauPage`/`NhanKhauPage` làm bằng nhiều lời gọi API, không phải backend.
+**Frontend:** mỗi module có `src/api/<ten>Api.js` và `src/pages/admin/<ten>/`. Tên thư mục trang trùng với đường dẫn route, dạng kebab-case. Giao diện theo `DESIGN.md`: token ở `src/index.css`, class dùng chung ở `src/styles/ui.css`, component ở `src/components/ui/` (`DataTable`, `Modal`, `Field`, `HouseholdNumber`...); CSS của trang chỉ chứa bố cục riêng. Không dùng `alert()`/`confirm()` mà dùng `useFeedback()`; lỗi API hiển thị qua `apiErrorMessage` (`src/utils/apiError.js`). Đồng bộ tên chủ hộ giữa hộ khẩu và nhân khẩu, và việc tạo hộ kèm chủ hộ (có rollback), đang do `HoKhauPage`/`NhanKhauPage` làm bằng nhiều lời gọi API, không phải backend.
 
 URL backend đọc từ `VITE_API_BASE_URL`, CORS đọc từ `CORS_ALLOWED_ORIGINS`. `docker-compose.yml` chạy cả hệ thống sau nginx ở cổng 8088.
 

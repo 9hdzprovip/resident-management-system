@@ -2,6 +2,16 @@ import { useState, useEffect } from "react";
 import { getAllBienDong } from "../../../api/bienDongApi";
 import { getAllHoKhau } from "../../../api/hoKhauApi";
 import { getAllNhanKhau } from "../../../api/nhanKhauApi";
+import DataTable from "../../../components/ui/DataTable";
+import EmptyState from "../../../components/ui/EmptyState";
+import ErrorAlert from "../../../components/ui/ErrorAlert";
+import HouseholdNumber from "../../../components/ui/HouseholdNumber";
+import Icon from "../../../components/ui/Icon";
+import PageHeader from "../../../components/ui/PageHeader";
+import TableSkeleton from "../../../components/ui/TableSkeleton";
+import { formatDate, formatNumber, formatTime } from "../../../utils/format";
+import { CHANGE_LABELS } from "../../../utils/labels";
+import { apiErrorMessage } from "../../../utils/apiError";
 import "./BienDongPage.css";
 
 function BienDongPage() {
@@ -11,7 +21,6 @@ function BienDongPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-
   useEffect(() => {
     loadAllData();
   }, []);
@@ -19,6 +28,7 @@ function BienDongPage() {
   const loadAllData = async () => {
     try {
       setLoading(true);
+      setError("");
       const [bienDongData, hoKhauData, nhanKhauData] = await Promise.all([
         getAllBienDong(),
         getAllHoKhau(),
@@ -28,101 +38,53 @@ function BienDongPage() {
       setHoKhaus(hoKhauData || []);
       setNhanKhaus(nhanKhauData || []);
     } catch (err) {
-      setError(err.response?.data?.message || "Không thể tải danh sách biến động");
+      setError(apiErrorMessage(err, "Không thể tải danh sách biến động"));
     } finally {
       setLoading(false);
     }
   };
 
-  const getSoHoKhau = (hoKhauId) => {
-    if (!hoKhauId) return "-";
-    const hoKhau = hoKhaus.find((hk) => hk.id === hoKhauId);
-    return hoKhau?.soHoKhau || "-";
-  };
+  const getSoHoKhau = (hoKhauId) => hoKhaus.find((hk) => hk.id === hoKhauId)?.soHoKhau;
+  const getTenNhanKhau = (nhanKhauId) => nhanKhaus.find((nk) => nk.id === nhanKhauId)?.hoTen || "-";
 
-  const getTenNhanKhau = (nhanKhauId) => {
-    if (!nhanKhauId) return "-";
-    const nhanKhau = nhanKhaus.find((nk) => nk.id === nhanKhauId);
-    return nhanKhau?.hoTen || "-";
-  };
-
-  const getLoaiLabel = (loai) => {
-    const labels = {
-      TAM_TRU: "Tạm trú",
-      TAM_VANG: "Tạm vắng",
-      KHAI_TU: "Khai tử",
-      HUY_TAM_VANG: "Hủy tạm vắng",
-      HUY_TAM_TRU: "Hủy tạm trú",
-      THEM_MOI_THONG_TIN: "Thêm mới thông tin",
-      THAY_DOI_THONG_TIN: "Thay đổi thông tin",
-      CHUYEN_DEN: "Chuyển đến",
-      CHUYEN_DI: "Chuyển đi",
-      NHAP_HO: "Nhập hộ",
-      TACH_HO: "Tách hộ",
-    };
-    return labels[loai] || loai;
-  };
-
-  if (loading) {
-    return <div className="page-loading">Đang tải...</div>;
-  }
+  const columns = [
+    { header: "Giờ", className: "muted nowrap", cell: (bd) => formatTime(bd.thoiGian) },
+    { header: "Loại biến động", className: "strong nowrap", cell: (bd) => CHANGE_LABELS[bd.loai] || bd.loai },
+    { header: "Nội dung", className: "change-content", cell: (bd) => bd.noiDung || "-" },
+    { header: "Hộ khẩu", cell: (bd) => <HouseholdNumber number={getSoHoKhau(bd.hoKhauId)} /> },
+    { header: "Nhân khẩu", cell: (bd) => getTenNhanKhau(bd.nhanKhauId) },
+    { header: "Người thực hiện", className: "muted", cell: (bd) => bd.nguoiThucHien || "-" },
+  ];
 
   return (
-    <div className="bien-dong-page">
-      <div className="page-header">
-        <h1 className="page-title">Lịch sử thay đổi</h1>
-        <button className="btn-refresh" onClick={loadAllData}>
-          🔄 Làm mới
+    <div className="page">
+      <PageHeader title="Biến động" meta={!loading && `${formatNumber(bienDongs.length)} lần thay đổi được ghi lại`}>
+        <button type="button" className="btn btn-secondary" onClick={loadAllData} disabled={loading}>
+          <Icon name="refresh" />
+          Làm mới
         </button>
-      </div>
+      </PageHeader>
 
-      {error && <div className="error-message">{error}</div>}
+      <ErrorAlert message={error} onRetry={loadAllData} />
 
-      <div className="table-container">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>STT</th>
-              <th>Loại biến động</th>
-              <th>Nội dung</th>
-              <th>Thời gian</th>
-              <th>Số hộ khẩu</th>
-              <th>Tên nhân khẩu</th>
-              <th>Người thực hiện</th>
-            </tr>
-          </thead>
-          <tbody>
-            {bienDongs.length === 0 ? (
-              <tr>
-                <td colSpan="7" className="empty-message">
-                  Chưa có biến động nào
-                </td>
-              </tr>
-            ) : (
-              bienDongs.map((bd, index) => (
-                <tr key={bd.id}>
-                  <td>{index + 1}</td>
-                  <td>
-                    <span className="loai-badge">{getLoaiLabel(bd.loai)}</span>
-                  </td>
-                  <td className="noi-dung-cell" title={bd.noiDung}>
-                    {bd.noiDung || "-"}
-                  </td>
-                  <td>
-                    {bd.thoiGian
-                      ? new Date(bd.thoiGian).toLocaleString("vi-VN")
-                      : "-"}
-                  </td>
-                  <td>{getSoHoKhau(bd.hoKhauId)}</td>
-                  <td>{getTenNhanKhau(bd.nhanKhauId)}</td>
-                  <td>{bd.nguoiThucHien || "-"}</td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
+      {loading ? (
+        <TableSkeleton />
+      ) : (
+        !error && (
+          <DataTable
+            caption="Lịch sử thay đổi hộ khẩu và nhân khẩu"
+            columns={columns}
+            rows={bienDongs}
+            rowKey={(bd) => bd.id}
+            groupOf={(bd) => formatDate(bd.thoiGian)}
+            empty={
+              <EmptyState icon="history" title="Chưa có biến động nào">
+                <p>Mỗi lần thêm, sửa nhân khẩu hoặc đăng ký tạm trú, tạm vắng, khai tử sẽ được ghi lại tại đây.</p>
+              </EmptyState>
+            }
+          />
+        )
+      )}
     </div>
   );
 }

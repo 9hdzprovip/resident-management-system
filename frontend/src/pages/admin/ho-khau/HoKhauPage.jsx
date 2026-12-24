@@ -1,52 +1,62 @@
 import { useState, useEffect, useMemo } from "react";
-import {
-  getAllHoKhau,
-  createHoKhau,
-  updateHoKhau,
-  deleteHoKhau,
-} from "../../../api/hoKhauApi";
-import {
-  createNhanKhau,
-  getAllNhanKhau,
-  updateNhanKhau,
-} from "../../../api/nhanKhauApi";
+import { getAllHoKhau, createHoKhau, updateHoKhau, deleteHoKhau } from "../../../api/hoKhauApi";
+import { createNhanKhau, getAllNhanKhau, updateNhanKhau } from "../../../api/nhanKhauApi";
+import PersonFields from "../../../components/PersonFields";
+import DataTable from "../../../components/ui/DataTable";
+import EmptyState from "../../../components/ui/EmptyState";
+import ErrorAlert from "../../../components/ui/ErrorAlert";
+import Field from "../../../components/ui/Field";
+import HouseholdNumber from "../../../components/ui/HouseholdNumber";
+import Icon from "../../../components/ui/Icon";
+import Modal from "../../../components/ui/Modal";
+import PageHeader from "../../../components/ui/PageHeader";
+import TableSkeleton from "../../../components/ui/TableSkeleton";
+import { useFeedback } from "../../../components/ui/feedbackContext";
 import { calculateAge, validateCccd } from "../../../utils/cccd";
-import "./HoKhauPage.css";
+import { formatDate, formatNumber, normalizeText } from "../../../utils/format";
+import { apiErrorMessage } from "../../../utils/apiError";
+
+const EMPTY_FORM = { soHoKhau: "", tenChuHo: "", diaChi: "" };
+
+const EMPTY_CHU_HO = {
+  ngaySinh: "",
+  gioiTinh: "Nam",
+  danToc: "Kinh",
+  quocTich: "Việt Nam",
+  queQuan: "",
+  ngheNghiep: "",
+  cmndCccd: "",
+  ngayCap: "",
+  noiCap: "",
+  ghiChu: "",
+};
 
 function HoKhauPage() {
+  const { notify, confirm } = useFeedback();
   const [hoKhaus, setHoKhaus] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
-  const [formData, setFormData] = useState({
-    soHoKhau: "",
-    tenChuHo: "",
-    diaChi: "",
-  });
-  const [chuHoData, setChuHoData] = useState({
-    hoTen: "",
-    ngaySinh: "",
-    gioiTinh: "Nam",
-    danToc: "Kinh",
-    quocTich: "Việt Nam",
-    queQuan: "",
-    ngheNghiep: "",
-    cmndCccd: "",
-    ngayCap: "",
-    noiCap: "",
-    quanHeChuHo: "Chủ hộ",
-    ghiChu: "",
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
+  const [chuHoData, setChuHoData] = useState(EMPTY_CHU_HO);
   const [validationErrors, setValidationErrors] = useState({});
+  const [submitError, setSubmitError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const role = localStorage.getItem("role");
+  const canEdit = role === "ADMIN" || role === "TOTRUONG";
 
   const chuHoAge = useMemo(() => calculateAge(chuHoData.ngaySinh), [chuHoData.ngaySinh]);
   const chuHoUnder14 = chuHoAge !== null && chuHoAge < 14;
 
-  const canEdit = role === "ADMIN" || role === "TOTRUONG";
-
+  const visibleHoKhaus = useMemo(() => {
+    const keyword = normalizeText(searchTerm);
+    if (!keyword) return hoKhaus;
+    return hoKhaus.filter((hk) =>
+      [hk.soHoKhau, hk.tenChuHo, hk.diaChi].some((text) => normalizeText(text).includes(keyword))
+    );
+  }, [hoKhaus, searchTerm]);
 
   useEffect(() => {
     loadHoKhaus();
@@ -55,512 +65,311 @@ function HoKhauPage() {
   const loadHoKhaus = async () => {
     try {
       setLoading(true);
+      setError("");
       const data = await getAllHoKhau();
       setHoKhaus(data || []);
     } catch (err) {
-      setError(err.response?.data?.message || "Không thể tải danh sách hộ khẩu");
+      setError(apiErrorMessage(err, "Không thể tải danh sách hộ khẩu"));
     } finally {
       setLoading(false);
     }
   };
 
   const handleOpenModal = (item = null) => {
-    if (item) {
-      setEditingItem(item);
-      setFormData({
-        soHoKhau: item.soHoKhau || "",
-        tenChuHo: item.tenChuHo || "",
-        diaChi: item.diaChi || "",
-      });
-      setChuHoData({
-        hoTen: item.tenChuHo || "",
-        ngaySinh: "",
-        gioiTinh: "Nam",
-        danToc: "Kinh",
-        quocTich: "Việt Nam",
-        queQuan: "",
-        ngheNghiep: "",
-        cmndCccd: "",
-        ngayCap: "",
-        noiCap: "",
-        quanHeChuHo: "Chủ hộ",
-        ghiChu: "",
-      });
-    } else {
-      setEditingItem(null);
-      setFormData({
-        soHoKhau: "",
-        tenChuHo: "",
-        diaChi: "",
-      });
-      setChuHoData({
-        hoTen: "",
-        ngaySinh: "",
-        gioiTinh: "Nam",
-        danToc: "Kinh",
-        quocTich: "Việt Nam",
-        queQuan: "",
-        ngheNghiep: "",
-        cmndCccd: "",
-        ngayCap: "",
-        noiCap: "",
-        quanHeChuHo: "Chủ hộ",
-        ghiChu: "",
-      });
-      setValidationErrors({});
-    }
+    setEditingItem(item);
+    setFormData(
+      item
+        ? { soHoKhau: item.soHoKhau || "", tenChuHo: item.tenChuHo || "", diaChi: item.diaChi || "" }
+        : EMPTY_FORM
+    );
+    setChuHoData(EMPTY_CHU_HO);
+    setValidationErrors({});
+    setSubmitError("");
     setShowModal(true);
   };
 
   const handleCloseModal = () => {
     setShowModal(false);
     setEditingItem(null);
-    setFormData({
-      soHoKhau: "",
-      tenChuHo: "",
-      diaChi: "",
-    });
-    setChuHoData({
-      hoTen: "",
-      ngaySinh: "",
-      gioiTinh: "Nam",
-      danToc: "Kinh",
-      quocTich: "Việt Nam",
-      queQuan: "",
-      ngheNghiep: "",
-      cmndCccd: "",
-      ngayCap: "",
-      noiCap: "",
-      quanHeChuHo: "Chủ hộ",
-      ghiChu: "",
-    });
-    setValidationErrors({});
   };
 
   // Dưới 14 tuổi: tự xóa các trường CCCD và xóa lỗi liên quan
   useEffect(() => {
     if (!chuHoUnder14) return;
-    setChuHoData((prev) => {
-      if (!prev.cmndCccd && !prev.ngayCap && !prev.noiCap) return prev;
-      return { ...prev, cmndCccd: "", ngayCap: "", noiCap: "" };
-    });
-    setValidationErrors((prev) => {
-      if (!prev.cmndCccd && !prev.ngayCap && !prev.noiCap) return prev;
-      const next = { ...prev };
-      delete next.cmndCccd;
-      delete next.ngayCap;
-      delete next.noiCap;
-      return next;
-    });
+    setChuHoData((prev) => ({ ...prev, cmndCccd: "", ngayCap: "", noiCap: "" }));
+    setValidationErrors({});
   }, [chuHoUnder14]);
+
+  const updateExisting = async () => {
+    await updateHoKhau(editingItem.id, formData);
+
+    // Tên chủ hộ đổi thì cập nhật cả nhân khẩu là chủ hộ
+    if (editingItem.tenChuHo !== formData.tenChuHo) {
+      try {
+        const allNhanKhaus = await getAllNhanKhau();
+        const chuHo = allNhanKhaus.find((nk) => nk.hoKhauId === editingItem.id && nk.quanHeChuHo === "Chủ hộ");
+        if (chuHo) await updateNhanKhau(chuHo.id, { ...chuHo, hoTen: formData.tenChuHo });
+      } catch (err) {
+        console.error("Không thể cập nhật tên nhân khẩu:", err);
+        notify("Đã lưu hộ khẩu nhưng chưa đổi được tên trong hồ sơ nhân khẩu của chủ hộ", "error");
+        return;
+      }
+    }
+    notify("Đã cập nhật hộ khẩu");
+  };
+
+  /** Tạo hộ rồi tạo nhân khẩu chủ hộ; bước sau lỗi thì xoá hộ vừa tạo. */
+  const createWithChuHo = async () => {
+    const created = await createHoKhau(formData);
+    const hoKhauId = Number(created?.id ?? created?.hoKhauId);
+    try {
+      if (!hoKhauId) throw new Error("Không xác định được ID hộ khẩu vừa tạo");
+      await createNhanKhau({
+        ...chuHoData,
+        hoTen: formData.tenChuHo,
+        hoKhauId,
+        quanHeChuHo: "Chủ hộ",
+        ngaySinh: chuHoData.ngaySinh || null,
+        cmndCccd: chuHoUnder14 ? null : chuHoData.cmndCccd.trim() || null,
+        ngayCap: chuHoUnder14 ? null : chuHoData.ngayCap || null,
+        noiCap: chuHoUnder14 ? null : chuHoData.noiCap.trim() || null,
+        queQuan: chuHoData.queQuan.trim(),
+      });
+    } catch (err) {
+      try {
+        if (hoKhauId) await deleteHoKhau(hoKhauId);
+      } catch (rollbackErr) {
+        console.error("Rollback hộ khẩu thất bại:", rollbackErr);
+      }
+      throw new Error(
+        apiErrorMessage(err, "Không thể thêm nhân khẩu chủ hộ. Hộ khẩu chưa được lưu. Vui lòng thử lại."),
+        { cause: err }
+      );
+    }
+    notify("Đã tạo hộ khẩu và chủ hộ");
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (isSubmitting) return;
+    setSubmitError("");
+
+    if (!editingItem) {
+      if (!chuHoData.queQuan.trim()) {
+        setSubmitError("Vui lòng nhập quê quán của chủ hộ");
+        return;
+      }
+      const errors = validateCccd(chuHoData);
+      setValidationErrors(errors);
+      if (Object.keys(errors).length > 0) {
+        setSubmitError("Thông tin chủ hộ chưa hợp lệ, vui lòng kiểm tra các ô báo đỏ.");
+        return;
+      }
+    }
+
     setIsSubmitting(true);
     try {
-      if (editingItem) {
-        // Cập nhật hộ khẩu
-        await updateHoKhau(editingItem.id, formData);
-        
-        // Nếu tên chủ hộ đã thay đổi, cập nhật nhân khẩu là chủ hộ
-        if (editingItem.tenChuHo !== formData.tenChuHo) {
-          try {
-            const allNhanKhaus = await getAllNhanKhau();
-            // Tìm nhân khẩu là chủ hộ của hộ khẩu này
-            const chuHoNhanKhau = allNhanKhaus.find(
-              (nk) => nk.hoKhauId === editingItem.id && nk.quanHeChuHo === "Chủ hộ"
-            );
-            
-            if (chuHoNhanKhau) {
-              // Cập nhật tên nhân khẩu
-              await updateNhanKhau(chuHoNhanKhau.id, {
-                ...chuHoNhanKhau,
-                hoTen: formData.tenChuHo,
-              });
-            }
-          } catch (err) {
-            console.error("Không thể cập nhật tên nhân khẩu:", err);
-          }
-        }
-        
-        alert("Cập nhật hộ khẩu thành công!");
-      } else {
-        if (!chuHoData.queQuan.trim()) {
-          alert("Vui lòng nhập quê quán của chủ hộ");
-          setIsSubmitting(false);
-          return;
-        }
-        // Validate dữ liệu nhân khẩu chủ hộ
-        const errors = validateCccd(chuHoData);
-        setValidationErrors(errors);
-        if (Object.keys(errors).length > 0) {
-          setIsSubmitting(false);
-          return;
-        }
-
-        // Tạo hộ khẩu
-        const createdHoKhau = await createHoKhau(formData);
-
-        // Sau khi tạo hộ khẩu, tự động thêm nhân khẩu chủ hộ
-        try {
-          const hoKhauId = Number(createdHoKhau?.id ?? createdHoKhau?.hoKhauId);
-          if (!hoKhauId) {
-            throw new Error("Không xác định được ID hộ khẩu vừa tạo");
-          }
-
-          const cleanedCmnd = chuHoData.cmndCccd?.trim() || null;
-          const cleanedNoiCap = chuHoData.noiCap?.trim() || null;
-          const cleanedQueQuan = chuHoData.queQuan.trim();
-          await createNhanKhau({
-            ...chuHoData,
-            hoTen: formData.tenChuHo,
-            hoKhauId,
-            quanHeChuHo: "Chủ hộ",
-            ngaySinh: chuHoData.ngaySinh || null,
-            cmndCccd: chuHoUnder14 ? null : cleanedCmnd,
-            ngayCap: chuHoUnder14 ? null : chuHoData.ngayCap || null,
-            noiCap: chuHoUnder14 ? null : cleanedNoiCap,
-            queQuan: cleanedQueQuan,
-          });
-          alert("Tạo hộ khẩu và chủ hộ thành công!");
-        } catch (err) {
-          // Rollback hộ khẩu nếu thêm nhân khẩu thất bại
-          try {
-            const hoKhauId = Number(createdHoKhau?.id ?? createdHoKhau?.hoKhauId);
-            if (hoKhauId) {
-              await deleteHoKhau(hoKhauId);
-            }
-          } catch (rollbackErr) {
-            console.error("Rollback hộ khẩu thất bại:", rollbackErr);
-          }
-
-          alert(
-            err.response?.data?.message ||
-              "Không thể thêm nhân khẩu chủ hộ. Hộ khẩu chưa được lưu. Vui lòng thử lại."
-          );
-          throw err;
-        }
-      }
+      await (editingItem ? updateExisting() : createWithChuHo());
       handleCloseModal();
       loadHoKhaus();
     } catch (err) {
-      alert(err.response?.data?.message || "Có lỗi xảy ra!");
+      setSubmitError(err.cause ? err.message : apiErrorMessage(err));
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm("Bạn có chắc chắn muốn xóa hộ khẩu này?")) {
-      return;
-    }
+  const handleDelete = async (hk) => {
+    const members = hk.soThanhVien || 0;
+    const accepted = await confirm({
+      title: `Xóa hộ khẩu ${hk.soHoKhau}?`,
+      message:
+        members > 0
+          ? `Hộ của ${hk.tenChuHo} và ${members} nhân khẩu trong hộ sẽ bị xóa khỏi danh sách.`
+          : `Hộ của ${hk.tenChuHo} sẽ bị xóa khỏi danh sách.`,
+      confirmLabel: "Xóa hộ khẩu",
+    });
+    if (!accepted) return;
     try {
-      await deleteHoKhau(id);
-      alert("Xóa hộ khẩu thành công!");
+      await deleteHoKhau(hk.id);
+      notify("Đã xóa hộ khẩu");
       loadHoKhaus();
     } catch (err) {
-      alert(err.response?.data?.message || "Có lỗi xảy ra!");
+      notify(apiErrorMessage(err), "error");
     }
   };
 
-  if (loading) {
-    return <div className="page-loading">Đang tải...</div>;
-  }
-
-  return (
-    <div className="ho-khau-page">
-      <div className="page-header">
-        <h1 className="page-title">Quản Lý Hộ Khẩu</h1>
-        <div className="header-actions">
-          {canEdit && (
-            <button className="btn-add" onClick={() => handleOpenModal()}>
-              + Thêm hộ khẩu
-            </button>
-          )}
-          <button className="btn-refresh" onClick={loadHoKhaus}>
-            🔄 Làm mới
+  const columns = [
+    { header: "STT", className: "index", cell: (_, index) => index + 1 },
+    { header: "Số hộ khẩu", cell: (hk) => <HouseholdNumber number={hk.soHoKhau} /> },
+    { header: "Chủ hộ", className: "strong", cell: (hk) => hk.tenChuHo || "-" },
+    { header: "Địa chỉ", cell: (hk) => hk.diaChi || "-" },
+    { header: "Thành viên", className: "num", cell: (hk) => hk.soThanhVien || 0 },
+    { header: "Ngày tạo", className: "muted nowrap", cell: (hk) => formatDate(hk.ngayTao) },
+    canEdit && {
+      header: "Thao tác",
+      className: "actions",
+      cell: (hk) => (
+        <div className="row-actions">
+          <button type="button" className="btn btn-quiet btn-sm" onClick={() => handleOpenModal(hk)}>
+            Sửa
+          </button>
+          <button type="button" className="btn btn-danger-quiet btn-sm" onClick={() => handleDelete(hk)}>
+            Xóa
           </button>
         </div>
+      ),
+    },
+  ].filter(Boolean);
+
+  const totalMembers = hoKhaus.reduce((sum, hk) => sum + (hk.soThanhVien || 0), 0);
+  const firstLoad = loading && hoKhaus.length === 0;
+
+  return (
+    <div className="page">
+      <PageHeader
+        title="Hộ khẩu"
+        meta={!firstLoad && `${formatNumber(hoKhaus.length)} hộ, ${formatNumber(totalMembers)} nhân khẩu`}
+      >
+        <button type="button" className="btn btn-secondary" onClick={loadHoKhaus} disabled={loading}>
+          <Icon name="refresh" />
+          Làm mới
+        </button>
+        {canEdit && (
+          <button type="button" className="btn btn-primary" onClick={() => handleOpenModal()}>
+            <Icon name="plus" />
+            Thêm hộ khẩu
+          </button>
+        )}
+      </PageHeader>
+
+      <ErrorAlert message={error} onRetry={loadHoKhaus} />
+
+      <div className="toolbar">
+        <div className="search">
+          <Icon name="search" />
+          <input
+            type="search"
+            className="input"
+            aria-label="Tìm hộ khẩu"
+            placeholder="Tìm số hộ, chủ hộ hoặc địa chỉ"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
       </div>
 
-      {error && <div className="error-message">{error}</div>}
+      {firstLoad ? (
+        <TableSkeleton />
+      ) : (
+        !(error && hoKhaus.length === 0) && (
+          <DataTable
+            caption="Danh sách hộ khẩu"
+            columns={columns}
+            rows={visibleHoKhaus}
+            rowKey={(hk) => hk.id}
+            empty={
+              hoKhaus.length === 0 ? (
+                <EmptyState icon="home" title="Chưa có hộ khẩu nào">
+                  <p>Tạo hộ đầu tiên cùng thông tin chủ hộ, sau đó thêm các thành viên ở trang Nhân khẩu.</p>
+                </EmptyState>
+              ) : (
+                <EmptyState title={`Không có hộ nào khớp “${searchTerm.trim()}”`}>
+                  <button type="button" className="btn btn-secondary" onClick={() => setSearchTerm("")}>
+                    Xóa từ khóa
+                  </button>
+                </EmptyState>
+              )
+            }
+          />
+        )
+      )}
 
-      <div className="table-container">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>STT</th>
-              <th>Số hộ khẩu</th>
-              <th>Tên chủ hộ</th>
-              <th>Địa chỉ</th>
-              <th>Số thành viên</th>
-              <th>Ngày tạo</th>
-              {canEdit && <th>Thao tác</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {hoKhaus.length === 0 ? (
-              <tr>
-                <td colSpan={canEdit ? 7 : 6} className="empty-message">
-                  Chưa có hộ khẩu nào
-                </td>
-              </tr>
-            ) : (
-              hoKhaus.map((hk, index) => (
-                <tr key={hk.id}>
-                  <td>{index + 1}</td>
-                  <td>{hk.soHoKhau || "-"}</td>
-                  <td>{hk.tenChuHo || "-"}</td>
-                  <td className="dia-chi-cell" title={hk.diaChi}>
-                    {hk.diaChi || "-"}
-                  </td>
-                  <td>{hk.soThanhVien || 0}</td>
-                  <td>
-                    {hk.ngayTao
-                      ? new Date(hk.ngayTao).toLocaleDateString("vi-VN")
-                      : "-"}
-                  </td>
-                  {canEdit && (
-                    <td>
-                      <div className="action-buttons">
-                        <button
-                          className="btn-edit"
-                          onClick={() => handleOpenModal(hk)}
-                        >
-                          Sửa
-                        </button>
-                        <button
-                          className="btn-delete"
-                          onClick={() => handleDelete(hk.id)}
-                        >
-                          Xóa
-                        </button>
-                      </div>
-                    </td>
-                  )}
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Modal thêm/sửa */}
       {showModal && (
-        <div className="modal-overlay" onClick={handleCloseModal}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2>{editingItem ? "Sửa hộ khẩu" : "Thêm hộ khẩu mới"}</h2>
-              <button className="modal-close" onClick={handleCloseModal}>
-                ×
-              </button>
-            </div>
-            <form onSubmit={handleSubmit} className="modal-form">
-              <div className="form-group">
-                <label>
-                  Số hộ khẩu <span className="required">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={formData.soHoKhau}
-                  onChange={(e) =>
-                    setFormData({ ...formData, soHoKhau: e.target.value })
-                  }
-                  required
-                  disabled={!!editingItem}
-                />
-              </div>
-              <div className="form-group">
-                <label>
-                  Tên chủ hộ <span className="required">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={formData.tenChuHo}
-                  onChange={(e) =>
-                    {
-                      const value = e.target.value;
-                      setFormData({ ...formData, tenChuHo: value });
-                      if (!editingItem) {
-                        setChuHoData((prev) => ({ ...prev, hoTen: value }));
-                      }
-                    }
-                  }
-                  required
-                />
-              </div>
-              <div className="form-group">
-                <label>
-                  Địa chỉ <span className="required">*</span>
-                </label>
-                <textarea
-                  value={formData.diaChi}
-                  onChange={(e) =>
-                    setFormData({ ...formData, diaChi: e.target.value })
-                  }
-                  required
-                  rows="3"
-                />
-              </div>
+        <Modal
+          title={editingItem ? `Sửa hộ khẩu ${editingItem.soHoKhau}` : "Thêm hộ khẩu"}
+          variant={editingItem ? undefined : "lg"}
+          onClose={handleCloseModal}
+        >
+          <form onSubmit={handleSubmit}>
+            <div className="modal-body">
+              <fieldset className="form-section">
+                {!editingItem && <legend>Hộ khẩu</legend>}
+                <div className="form-grid">
+                  <Field
+                    label="Số hộ khẩu"
+                    required
+                    wide={!!editingItem}
+                    hint={editingItem ? "Không đổi được số hộ khẩu sau khi tạo" : undefined}
+                  >
+                    {(p) => (
+                      <input
+                        {...p}
+                        type="text"
+                        value={formData.soHoKhau}
+                        onChange={(e) => setFormData({ ...formData, soHoKhau: e.target.value })}
+                        disabled={!!editingItem}
+                      />
+                    )}
+                  </Field>
+                  <Field label="Họ tên chủ hộ" required wide={!!editingItem}>
+                    {(p) => (
+                      <input
+                        {...p}
+                        type="text"
+                        value={formData.tenChuHo}
+                        onChange={(e) => setFormData({ ...formData, tenChuHo: e.target.value })}
+                      />
+                    )}
+                  </Field>
+                  <Field label="Địa chỉ" required wide>
+                    {(p) => (
+                      <textarea
+                        {...p}
+                        rows="2"
+                        value={formData.diaChi}
+                        onChange={(e) => setFormData({ ...formData, diaChi: e.target.value })}
+                      />
+                    )}
+                  </Field>
+                </div>
+              </fieldset>
 
               {!editingItem && (
-                <>
-                  <div className="modal-section-title">Thông tin chủ hộ</div>
-                  <div className="form-group">
-                    <label>Họ tên chủ hộ</label>
-                    <input type="text" value={formData.tenChuHo} disabled />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Ngày sinh <span className="required">*</span>
-                    </label>
-                    <input
-                      type="date"
-                      value={chuHoData.ngaySinh}
-                      onChange={(e) =>
-                        setChuHoData({ ...chuHoData, ngaySinh: e.target.value })
-                      }
-                      required
+                <fieldset className="form-section">
+                  <legend>Thông tin chủ hộ</legend>
+                  <div className="form-grid">
+                    <PersonFields
+                      value={chuHoData}
+                      onChange={(patch) => setChuHoData((prev) => ({ ...prev, ...patch }))}
+                      errors={validationErrors}
+                      age={chuHoAge}
                     />
-                    {validationErrors.ngaySinh && (
-                      <span className="error-message">{validationErrors.ngaySinh}</span>
-                    )}
+                    <Field label="Ghi chú" wide>
+                      {(p) => (
+                        <textarea
+                          {...p}
+                          rows="2"
+                          value={chuHoData.ghiChu}
+                          onChange={(e) => setChuHoData({ ...chuHoData, ghiChu: e.target.value })}
+                        />
+                      )}
+                    </Field>
                   </div>
-                  <div className="form-group">
-                    <label>Giới tính</label>
-                    <select
-                      value={chuHoData.gioiTinh}
-                      onChange={(e) =>
-                        setChuHoData({ ...chuHoData, gioiTinh: e.target.value })
-                      }
-                    >
-                      <option value="Nam">Nam</option>
-                      <option value="Nữ">Nữ</option>
-                      <option value="Khác">Khác</option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Dân tộc <span className="required">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={chuHoData.danToc}
-                      onChange={(e) =>
-                        setChuHoData({ ...chuHoData, danToc: e.target.value })
-                      }
-                      required
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Quốc tịch <span className="required">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={chuHoData.quocTich}
-                      onChange={(e) =>
-                        setChuHoData({ ...chuHoData, quocTich: e.target.value })
-                      }
-                      required
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Quê quán <span className="required">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={chuHoData.queQuan}
-                      onChange={(e) =>
-                        setChuHoData({ ...chuHoData, queQuan: e.target.value })
-                      }
-                      placeholder="Nhập quê quán của chủ hộ"
-                      required
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label>Nghề nghiệp</label>
-                    <input
-                      type="text"
-                      value={chuHoData.ngheNghiep}
-                      onChange={(e) =>
-                        setChuHoData({ ...chuHoData, ngheNghiep: e.target.value })
-                      }
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label>CMND/CCCD</label>
-                    <input
-                      type="text"
-                      value={chuHoData.cmndCccd}
-                      onChange={(e) =>
-                        setChuHoData({ ...chuHoData, cmndCccd: e.target.value })
-                      }
-                      disabled={chuHoUnder14}
-                      placeholder={chuHoUnder14 ? "Dưới 14 tuổi không nhập" : "Nhập 12 chữ số"}
-                    />
-                    {validationErrors.cmndCccd && (
-                      <span className="error-message">{validationErrors.cmndCccd}</span>
-                    )}
-                  </div>
-                  <div className="form-group">
-                    <label>Ngày cấp</label>
-                    <input
-                      type="date"
-                      value={chuHoData.ngayCap}
-                      onChange={(e) =>
-                        setChuHoData({ ...chuHoData, ngayCap: e.target.value })
-                      }
-                      disabled={chuHoUnder14}
-                    />
-                    {validationErrors.ngayCap && (
-                      <span className="error-message">{validationErrors.ngayCap}</span>
-                    )}
-                  </div>
-                  <div className="form-group">
-                    <label>Nơi cấp</label>
-                    <input
-                      type="text"
-                      value={chuHoData.noiCap}
-                      onChange={(e) =>
-                        setChuHoData({ ...chuHoData, noiCap: e.target.value })
-                      }
-                      disabled={chuHoUnder14}
-                      placeholder={chuHoUnder14 ? "Dưới 14 tuổi không nhập" : "Nhập nơi cấp"}
-                    />
-                    {validationErrors.noiCap && (
-                      <span className="error-message">{validationErrors.noiCap}</span>
-                    )}
-                  </div>
-                  <div className="form-group">
-                    <label>Quan hệ với chủ hộ</label>
-                    <input type="text" value="Chủ hộ" disabled />
-                  </div>
-                  <div className="form-group">
-                    <label>Ghi chú</label>
-                    <textarea
-                      value={chuHoData.ghiChu}
-                      onChange={(e) =>
-                        setChuHoData({ ...chuHoData, ghiChu: e.target.value })
-                      }
-                      rows="3"
-                    />
-                  </div>
-                </>
+                </fieldset>
               )}
-              <div className="form-actions">
-                <button type="button" className="btn-cancel" onClick={handleCloseModal}>
-                  Hủy
-                </button>
-                <button type="submit" className="btn-submit" disabled={isSubmitting}>
-                  {editingItem ? "Cập nhật" : "Thêm mới"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            </div>
+            <ErrorAlert message={submitError} />
+            <div className="modal-footer">
+              <button type="button" className="btn btn-secondary" onClick={handleCloseModal}>
+                Hủy
+              </button>
+              <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
+                {isSubmitting ? "Đang lưu..." : editingItem ? "Lưu thay đổi" : "Tạo hộ khẩu"}
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
     </div>
   );

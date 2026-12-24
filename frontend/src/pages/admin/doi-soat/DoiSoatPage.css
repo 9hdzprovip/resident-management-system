@@ -1,64 +1,38 @@
-.doi-soat-page {
-  background: white;
-  border-radius: 8px;
-  padding: 30px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+.date-range {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 190px));
+  gap: 12px;
 }
 
-.doi-soat-page h2 {
-  font-size: 18px;
-  color: #1e56a0;
+.received {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 56px;
+  padding: 20px 24px;
+  border-radius: var(--radius-lg);
+  background: var(--wall);
+  font-variant-numeric: tabular-nums;
 }
 
-.doi-soat-page .table-container {
-  overflow-x: auto;
+.received dt {
+  font-weight: 500;
 }
 
-.doi-soat-page .data-table {
-  width: 100%;
-  border-collapse: collapse;
+.received dd {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.25;
 }
 
-.doi-soat-page .data-table th {
-  background: #1e56a0;
-  color: white;
-  padding: 12px;
-  text-align: left;
-  white-space: nowrap;
+.transaction-status {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
-.doi-soat-page .data-table td {
-  padding: 12px;
-  border-bottom: 1px solid #ddd;
-}
-
-.doi-soat-page .data-table .so-tien {
-  text-align: right;
-  white-space: nowrap;
-}
-
-.doi-soat-page input[type="date"] {
-  padding: 10px;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-}
-
-.giao-dich-THANH_CONG {
-  background: #28a745;
-  color: white;
-}
-
-.giao-dich-CHO {
-  background: #ffc107;
-  color: #333;
-}
-
-.giao-dich-THAT_BAI {
-  background: #dc3545;
-  color: white;
-}
-
-.giao-dich-DA_HUY {
-  background: #6c757d;
-  color: white;
+.table .transaction-code {
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+  min-width: 110px;
 }

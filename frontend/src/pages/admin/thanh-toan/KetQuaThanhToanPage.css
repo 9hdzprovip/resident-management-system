@@ -1,42 +1,54 @@
-.ket-qua-page {
-  max-width: 480px;
-  margin: 40px auto;
-  padding: 30px;
-  background: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  text-align: center;
+.payment-result {
+  width: min(520px, 100%);
+  margin: 24px auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
 }
 
-.ket-qua-page h1 {
-  margin: 0 0 20px;
-  font-size: 24px;
-  color: #1e56a0;
+.payment-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--line);
+  color: var(--wall-ink);
 }
 
-.ket-qua-page h1.ket-qua-THANH_CONG {
-  color: #1e7e34;
-}
-
-.ket-qua-page h1.ket-qua-THAT_BAI {
-  color: #c82333;
-}
-
-.ket-qua-page dl {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 10px 20px;
-  margin: 0 0 24px;
-  text-align: left;
-}
-
-.ket-qua-page dt {
-  color: #666;
-}
-
-.ket-qua-page dd {
-  margin: 0;
-  text-align: right;
+.payment-heading h1 {
+  font-size: var(--text-lg);
   font-weight: 600;
-  overflow-wrap: anywhere;
+}
+
+.payment-THANH_CONG {
+  color: var(--shutter-ink);
+}
+
+.payment-THAT_BAI,
+.payment-DA_HUY {
+  color: var(--brick-deep);
+}
+
+.payment-body {
+  display: grid;
+  gap: 20px;
+  padding: 24px;
+}
+
+.payment-body .btn {
+  justify-self: start;
+}
+
+.payment-amount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+}
+
+.payment-amount strong {
+  font-size: 1.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }

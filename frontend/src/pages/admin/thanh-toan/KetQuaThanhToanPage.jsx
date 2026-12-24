@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { kiemTraGiaoDich } from "../../../api/thanhToanApi";
+import ErrorAlert from "../../../components/ui/ErrorAlert";
+import HouseholdNumber from "../../../components/ui/HouseholdNumber";
+import Icon from "../../../components/ui/Icon";
+import { apiErrorMessage } from "../../../utils/apiError";
 import { formatTien } from "../../../utils/giaoDich";
+import { transactionOf } from "../../../utils/labels";
 import "./KetQuaThanhToanPage.css";
 
 const SO_LAN_HOI = 10;
@@ -42,7 +47,7 @@ function KetQuaThanhToanPage() {
           setHetLuot(true);
         }
       } catch (err) {
-        if (!dung) setError(err.response?.data?.message || "Không kiểm tra được giao dịch");
+        if (!dung) setError(apiErrorMessage(err, "Không kiểm tra được giao dịch"));
       }
     };
     hoi(1);
@@ -56,30 +61,40 @@ function KetQuaThanhToanPage() {
   const trangThai = giaoDich?.trangThai;
 
   return (
-    <div className="ket-qua-page">
-      <h1 className={`ket-qua-${trangThai}`} role="status">
-        {error ? "Không có kết quả" : TIEU_DE[trangThai] || "Đang kiểm tra..."}
-      </h1>
-      {error && <div className="error-message">{error}</div>}
-      {giaoDich && (
-        <dl>
-          <dt>Hộ khẩu</dt>
-          <dd>{giaoDich.soHoKhau} - {giaoDich.tenChuHo}</dd>
-          <dt>Đợt thu</dt>
-          <dd>{giaoDich.tenDot}</dd>
-          <dt>Số tiền</dt>
-          <dd>{formatTien(giaoDich.soTien)}</dd>
-          <dt>Mã giao dịch</dt>
-          <dd>{giaoDich.maGiaoDich}</dd>
-        </dl>
-      )}
-      {giaoDich?.trangThaiKhoan === "NOP_THUA" && (
-        <div className="error-message">
-          Khoản này đã được nộp trước đó nên bị nộp hai lần. Xem trang Đối Soát để hoàn tiền.
-        </div>
-      )}
-      {hetLuot && <p>Chưa có kết quả. Hệ thống sẽ tự kiểm tra lại, xem trạng thái ở trang Đối Soát.</p>}
-      <Link to={`/admin/thu-phi-ho-khau${giaoDich ? `?dot=${giaoDich.dotThuPhiId}` : ""}`}>Về trang thu phí</Link>
+    <div className="payment-result">
+      <div className={`payment-heading payment-${error ? "THAT_BAI" : trangThai || "CHO"}`} role="status">
+        <Icon name={error ? "alert" : transactionOf(trangThai || "CHO").icon} size={28} />
+        <h1>{error ? "Không có kết quả" : TIEU_DE[trangThai] || "Đang kiểm tra..."}</h1>
+      </div>
+      <div className="payment-body">
+        <ErrorAlert message={error} />
+        {giaoDich && (
+          <>
+            <div className="payment-amount">
+              <HouseholdNumber number={giaoDich.soHoKhau} large />
+              <strong>{formatTien(giaoDich.soTien)}</strong>
+            </div>
+            <dl className="facts">
+              <dt>Chủ hộ</dt>
+              <dd>{giaoDich.tenChuHo}</dd>
+              <dt>Đợt thu</dt>
+              <dd>{giaoDich.tenDot}</dd>
+              <dt>Mã giao dịch</dt>
+              <dd>{giaoDich.maGiaoDich}</dd>
+            </dl>
+          </>
+        )}
+        {giaoDich?.trangThaiKhoan === "NOP_THUA" && (
+          <ErrorAlert message="Khoản này đã được nộp trước đó nên bị nộp hai lần. Xem trang Đối soát để hoàn tiền." />
+        )}
+        {hetLuot && <p>Chưa có kết quả. Hệ thống sẽ tự kiểm tra lại, xem trạng thái ở trang Đối soát.</p>}
+        <Link
+          className="btn btn-primary"
+          to={`/admin/thu-phi-ho-khau${giaoDich ? `?dot=${giaoDich.dotThuPhiId}` : ""}`}
+        >
+          Về trang thu phí
+        </Link>
+      </div>
     </div>
   );
 }

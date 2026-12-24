@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useState, useEffect, useMemo } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   createThuPhiHoKhau,
   deleteThuPhiHoKhau,
@@ -10,45 +10,64 @@ import {
 import { getAllHoKhau } from "../../../api/hoKhauApi";
 import { getAllDotThuPhi, phatHanhDotThuPhi } from "../../../api/dotThuPhiApi";
 import { taoThanhToanVnpay } from "../../../api/thanhToanApi";
+import DataTable from "../../../components/ui/DataTable";
+import EmptyState from "../../../components/ui/EmptyState";
+import ErrorAlert from "../../../components/ui/ErrorAlert";
+import Field from "../../../components/ui/Field";
+import HouseholdNumber from "../../../components/ui/HouseholdNumber";
+import Icon from "../../../components/ui/Icon";
+import Modal from "../../../components/ui/Modal";
+import PageHeader from "../../../components/ui/PageHeader";
+import Segmented from "../../../components/ui/Segmented";
+import StatusBadge from "../../../components/ui/StatusBadge";
+import TableSkeleton from "../../../components/ui/TableSkeleton";
+import { useFeedback } from "../../../components/ui/feedbackContext";
+import { formatDate, formatMoney, formatNumber, formatPercent, normalizeText, todayIso } from "../../../utils/format";
+import { FEE_TYPE_LABELS, paymentOf } from "../../../utils/labels";
+import { apiErrorMessage } from "../../../utils/apiError";
 import "./ThuPhiHoKhauPage.css";
 
+const EMPTY_FORM = { hoKhauId: "", ngayThu: "", tongPhi: "", ghiChu: "" };
+
+/** NOP_THUA cũng là đã nộp, chỉ còn phần dư cần xử lý. */
+const isPaid = (item) => item.trangThai !== "CHUA_NOP";
+
+/** Đợt mở sẵn khi vào trang: đợt đang thu, không có thì đợt bắt đầu gần nhất. */
+const pickDefaultDot = (dots) => {
+  const today = todayIso();
+  const newestFirst = [...dots].sort((a, b) => b.ngayBatDau.localeCompare(a.ngayBatDau));
+  return newestFirst.find((d) => d.ngayBatDau <= today && today <= d.ngayKetThuc) ?? newestFirst[0];
+};
+
 function ThuPhiHoKhauPage() {
+  const { notify, confirm } = useFeedback();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [dotThuPhis, setDotThuPhis] = useState([]);
   const [hoKhaus, setHoKhaus] = useState([]);
-  const [searchParams] = useSearchParams();
-  const [selectedDotId, setSelectedDotId] = useState(searchParams.get("dot") || "");
-  const [selectedDot, setSelectedDot] = useState(null);
   const [overview, setOverview] = useState(null);
   const [thuPhiRecords, setThuPhiRecords] = useState([]);
+  const [loadedDotId, setLoadedDotId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [searchTerm, setSearchTerm] = useState("");
 
-  // Modal states
-  const [showModal, setShowModal] = useState(false);
-  const [modalMode, setModalMode] = useState(""); // "thu_phi_bat_buoc" | "create_tu_nguyen" | "view_bat_buoc"
-  const [editingItem, setEditingItem] = useState(null);
+  const [modalMode, setModalMode] = useState(""); // "collect" | "voluntary" | "detail"
+  const [detailItem, setDetailItem] = useState(null);
   const [calculatedData, setCalculatedData] = useState(null);
+  const [formData, setFormData] = useState(EMPTY_FORM);
+  const [submitError, setSubmitError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // Form data for voluntary fees
-  const [formData, setFormData] = useState({
-    hoKhauId: "",
-    ngayThu: "",
-    tongPhi: "",
-    ghiChu: "",
-  });
-
-  // Form data for mandatory fee collection
-  const [batBuocFormData, setBatBuocFormData] = useState({
-    ngayThu: "",
-    ghiChu: "",
-  });
 
   const role = localStorage.getItem("role");
   const canEdit = role === "ADMIN" || role === "KETOAN";
 
+  const selectedDot = useMemo(() => {
+    const requested = Number(searchParams.get("dot"));
+    return dotThuPhis.find((d) => d.id === requested) ?? pickDefaultDot(dotThuPhis);
+  }, [dotThuPhis, searchParams]);
+  const dotId = selectedDot?.id;
+  const isBatBuoc = selectedDot?.loai === "BAT_BUOC";
 
   useEffect(() => {
     loadDotThuPhis();
@@ -56,24 +75,20 @@ function ThuPhiHoKhauPage() {
   }, []);
 
   useEffect(() => {
-    if (selectedDotId) {
-      const dot = dotThuPhis.find((d) => d.id === Number(selectedDotId));
-      setSelectedDot(dot || null);
-      loadDataForDot(selectedDotId);
-    } else {
-      setSelectedDot(null);
-      setOverview(null);
-      setThuPhiRecords([]);
-    }
-  }, [selectedDotId, dotThuPhis]);
+    if (!dotId) return;
+    setStatusFilter("ALL");
+    setSearchTerm("");
+    loadDataForDot(dotId);
+  }, [dotId]);
 
   const loadDotThuPhis = async () => {
     try {
       setLoading(true);
+      setError("");
       const data = await getAllDotThuPhi();
       setDotThuPhis(data || []);
     } catch (err) {
-      setError(err.response?.data?.message || "Không thể tải danh sách đợt thu phí");
+      setError(apiErrorMessage(err, "Không thể tải danh sách đợt thu phí"));
     } finally {
       setLoading(false);
     }
@@ -88,895 +103,584 @@ function ThuPhiHoKhauPage() {
     }
   };
 
-  const loadDataForDot = async (dotId) => {
-    if (!dotId) return;
+  const loadDataForDot = async (id) => {
     try {
       setLoading(true);
       setError("");
-      const [overviewData, recordsData] = await Promise.all([
-        getThuPhiOverview(dotId),
-        getThuPhiByDot(dotId),
-      ]);
+      const [overviewData, recordsData] = await Promise.all([getThuPhiOverview(id), getThuPhiByDot(id)]);
       setOverview(overviewData);
       setThuPhiRecords(recordsData || []);
-      setStatusFilter("ALL");
-      setSearchTerm("");
+      setLoadedDotId(id);
     } catch (err) {
-      setError(err.response?.data?.message || "Không thể tải dữ liệu thu phí");
+      setError(apiErrorMessage(err, "Không thể tải dữ liệu thu phí"));
     } finally {
       setLoading(false);
     }
   };
 
-  const handleRefresh = () => {
-    if (selectedDotId) {
-      loadDataForDot(selectedDotId);
-    }
+  const reload = () => (dotId ? loadDataForDot(dotId) : loadDotThuPhis());
+
+  const isDateInPeriod = (date) => selectedDot.ngayBatDau <= date && date <= selectedDot.ngayKetThuc;
+
+  const getDefaultDate = () => (isDateInPeriod(todayIso()) ? todayIso() : selectedDot.ngayBatDau);
+
+  const periodHint =
+    selectedDot && `Trong khoảng ${formatDate(selectedDot.ngayBatDau)} – ${formatDate(selectedDot.ngayKetThuc)}`;
+
+  const openModal = (mode) => {
+    setFormData({ ...EMPTY_FORM, ngayThu: getDefaultDate() });
+    setSubmitError("");
+    setModalMode(mode);
   };
 
-  // Get today's date in YYYY-MM-DD format
-  const getTodayDate = () => {
-    return new Date().toISOString().split("T")[0];
+  const handleCloseModal = () => {
+    setModalMode("");
+    setDetailItem(null);
+    setCalculatedData(null);
   };
 
-  // Check if a date is within the period
-  const isDateInPeriod = (dateStr) => {
-    if (!selectedDot || !dateStr) return false;
-    const date = new Date(dateStr);
-    const start = new Date(selectedDot.ngayBatDau);
-    const end = new Date(selectedDot.ngayKetThuc);
-    return date >= start && date <= end;
-  };
-
-  // Get default date (today if within period, otherwise period start)
-  const getDefaultDate = () => {
-    const today = getTodayDate();
-    if (selectedDot && isDateInPeriod(today)) {
-      return today;
-    }
-    return selectedDot?.ngayBatDau?.split("T")[0] || today;
-  };
-
-  // ========== MANDATORY FEE (BAT_BUOC) HANDLERS ==========
-
-  const handleOpenThuPhiBatBuoc = async (hoKhauItem) => {
-  try {
-    setIsSubmitting(true);
-    const calcData = await calculateThuPhi(hoKhauItem.hoKhauId, selectedDotId);
-
-    // Chuẩn hoá dữ liệu từ API calculate -> state dùng trong UI
-    setCalculatedData({
-      hoKhauId: hoKhauItem.hoKhauId,
-      soHoKhau: hoKhauItem.soHoKhau,
-      tenChuHo: hoKhauItem.tenChuHo,
-      soNguoi: calcData.memberCount ?? 0,
-      soThang: calcData.soThang ?? 0,
-      dinhMuc: calcData.dinhMuc ?? 0,
-      tongPhi: calcData.totalFee ?? 0,
-      // formula: calcData.formula, // nếu sau này muốn show công thức
-    });
-
-    setBatBuocFormData({
-      ngayThu: getDefaultDate(),
-      ghiChu: "",
-    });
-    setModalMode("thu_phi_bat_buoc");
-    setShowModal(true);
-  } catch (err) {
-    alert(err.response?.data?.message || "Không thể tính phí cho hộ khẩu này");
-  } finally {
-    setIsSubmitting(false);
-  }
-};
-
-  const handleSubmitBatBuoc = async (e) => {
-    e.preventDefault();
-
-    if (!batBuocFormData.ngayThu) {
-      alert("Vui lòng chọn ngày thu");
-      return;
-    }
-
-    if (!isDateInPeriod(batBuocFormData.ngayThu)) {
-      alert("Ngày thu phải nằm trong khoảng thời gian của đợt thu phí");
-      return;
-    }
-
+  const handleOpenCollect = async (item) => {
     try {
       setIsSubmitting(true);
-      await createThuPhiHoKhau({
-        hoKhauId: calculatedData.hoKhauId,
-        dotThuPhiId: Number(selectedDotId),
-        ngayThu: batBuocFormData.ngayThu,
-        ghiChu: batBuocFormData.ghiChu || "",
+      const calcData = await calculateThuPhi(item.hoKhauId, dotId);
+      setCalculatedData({
+        hoKhauId: item.hoKhauId,
+        soHoKhau: item.soHoKhau,
+        tenChuHo: item.tenChuHo,
+        soNguoi: calcData.memberCount ?? 0,
+        soThang: calcData.soThang ?? 0,
+        dinhMuc: calcData.dinhMuc ?? 0,
+        tongPhi: calcData.totalFee ?? 0,
       });
-      alert("Thu phí thành công");
-      handleCloseModal();
-      loadDataForDot(selectedDotId);
+      openModal("collect");
     } catch (err) {
-      alert(err.response?.data?.message || "Có lỗi xảy ra khi thu phí");
+      notify(apiErrorMessage(err, "Không thể tính phí cho hộ khẩu này"), "error");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleThanhToanVnpay = async (item) => {
+  /** Chuyển sang trang VNPAY; trả xong trình duyệt quay về /admin/thanh-toan/ket-qua. */
+  const handlePayVnpay = async (item) => {
     try {
       setIsSubmitting(true);
-      const { url } = await taoThanhToanVnpay(item.hoKhauId, Number(selectedDotId));
+      const { url } = await taoThanhToanVnpay(item.hoKhauId, dotId);
       window.location.assign(url);
     } catch (err) {
-      alert(err.response?.data?.message || "Không tạo được giao dịch VNPAY");
+      notify(apiErrorMessage(err, "Không tạo được giao dịch VNPAY"), "error");
       setIsSubmitting(false);
     }
   };
 
   const handlePhatHanh = async () => {
-    if (!window.confirm("Phát hành sẽ chốt số tiền phải nộp cho các hộ chưa có khoản thu trong đợt này. Tiếp tục?")) {
-      return;
-    }
+    const accepted = await confirm({
+      title: "Phát hành đợt thu?",
+      message:
+        "Số tiền phải nộp sẽ được chốt cho các hộ chưa có khoản thu trong đợt này. Nhân khẩu thay đổi sau đó không làm đổi số tiền đã chốt.",
+      confirmLabel: "Phát hành",
+      cancelLabel: "Để sau",
+      danger: false,
+    });
+    if (!accepted) return;
     try {
       setIsSubmitting(true);
-      const { soKhoanDaTao } = await phatHanhDotThuPhi(selectedDotId);
-      alert(soKhoanDaTao > 0 ? `Đã chốt số tiền cho ${soKhoanDaTao} hộ` : "Mọi hộ có nhân khẩu đều đã được chốt số tiền");
-      loadDataForDot(selectedDotId);
+      const { soKhoanDaTao } = await phatHanhDotThuPhi(dotId);
+      notify(
+        soKhoanDaTao > 0
+          ? `Đã chốt số tiền cho ${soKhoanDaTao} hộ`
+          : "Mọi hộ có nhân khẩu đều đã được chốt số tiền"
+      );
+      loadDataForDot(dotId);
     } catch (err) {
-      alert(err.response?.data?.message || "Không thể phát hành đợt thu");
+      notify(apiErrorMessage(err, "Không thể phát hành đợt thu"), "error");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleOpenViewBatBuoc = (item) => {
-    setEditingItem(item);
-    setModalMode("view_bat_buoc");
-    setShowModal(true);
-  };
-
-  const handleDeleteBatBuoc = async (item) => {
-    if (!window.confirm("Bạn có chắc chắn muốn xóa khoản thu này?")) {
-      return;
-    }
+  /** Hủy khoản đã chốt nhưng chưa nộp để tính lại theo nhân khẩu hiện tại. */
+  const handleCancelCharge = async (item) => {
+    const accepted = await confirm({
+      title: `Hủy khoản đã chốt của hộ ${item.soHoKhau}?`,
+      message: `Khoản ${formatMoney(item.tongPhi)} sẽ bị hủy và số tiền được tính lại theo nhân khẩu hiện tại.`,
+      confirmLabel: "Hủy khoản",
+    });
+    if (!accepted) return;
     try {
       await deleteThuPhiHoKhau(item.id);
-      alert("Đã xóa khoản thu");
-      loadDataForDot(selectedDotId);
+      notify("Đã hủy khoản đã chốt");
+      loadDataForDot(dotId);
     } catch (err) {
-      alert(err.response?.data?.message || "Có lỗi xảy ra khi xóa");
+      notify(apiErrorMessage(err, "Có lỗi xảy ra khi hủy"), "error");
     }
   };
 
-  // ========== VOLUNTARY FEE (TU_NGUYEN) HANDLERS ==========
-
-  const handleOpenCreateTuNguyen = () => {
-    setFormData({
-      hoKhauId: "",
-      ngayThu: getDefaultDate(),
-      tongPhi: "",
-      ghiChu: "",
-    });
-    setEditingItem(null);
-    setModalMode("create_tu_nguyen");
-    setShowModal(true);
+  const handleOpenDetail = (item) => {
+    setDetailItem(item);
+    setModalMode("detail");
   };
 
-  const handleSubmitTuNguyen = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-
-    if (!formData.hoKhauId) {
-      alert("Vui lòng chọn hộ khẩu");
-      return;
-    }
-
-    if (!formData.ngayThu) {
-      alert("Vui lòng chọn ngày thu");
-      return;
-    }
+    setSubmitError("");
 
     if (!isDateInPeriod(formData.ngayThu)) {
-      alert("Ngày thu phải nằm trong khoảng thời gian của đợt thu phí");
+      setSubmitError("Ngày thu phải nằm trong khoảng thời gian của đợt thu phí");
       return;
     }
 
-    const tongPhiValue = Number(formData.tongPhi);
-    if (!formData.tongPhi || Number.isNaN(tongPhiValue) || tongPhiValue <= 0) {
-      alert("Vui lòng nhập số tiền hợp lệ lớn hơn 0");
-      return;
+    const payload = { dotThuPhiId: dotId, ngayThu: formData.ngayThu, ghiChu: formData.ghiChu || "" };
+    if (isBatBuoc) {
+      // Đợt bắt buộc: backend tự tính, không được gửi tongPhi
+      payload.hoKhauId = calculatedData.hoKhauId;
+    } else {
+      payload.hoKhauId = Number(formData.hoKhauId);
+      payload.tongPhi = Number(formData.tongPhi);
+      if (!(payload.tongPhi > 0)) {
+        setSubmitError("Vui lòng nhập số tiền hợp lệ lớn hơn 0");
+        return;
+      }
     }
 
     try {
       setIsSubmitting(true);
-      await createThuPhiHoKhau({
-        hoKhauId: Number(formData.hoKhauId),
-        dotThuPhiId: Number(selectedDotId),
-        ngayThu: formData.ngayThu,
-        tongPhi: tongPhiValue,
-        ghiChu: formData.ghiChu || "",
-      });
-      alert("Thêm khoản thu thành công");
+      await createThuPhiHoKhau(payload);
+      notify(isBatBuoc ? `Đã thu phí hộ ${calculatedData.soHoKhau}` : "Đã thêm khoản thu");
       handleCloseModal();
-      loadDataForDot(selectedDotId);
+      loadDataForDot(dotId);
     } catch (err) {
-      alert(err.response?.data?.message || "Có lỗi xảy ra");
+      setSubmitError(apiErrorMessage(err, "Có lỗi xảy ra khi thu phí"));
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleDeleteTuNguyen = async (item) => {
-    if (!window.confirm("Bạn có chắc chắn muốn xóa khoản thu này?")) {
-      return;
-    }
+  const handleDelete = async (item) => {
+    const accepted = await confirm({
+      title: "Xóa khoản thu?",
+      message: `Khoản ${formatMoney(item.tongPhi)} của hộ ${item.soHoKhau} (${item.tenChuHo}) sẽ bị xóa${
+        isBatBuoc ? " và hộ trở lại trạng thái chưa nộp" : ""
+      }.`,
+      confirmLabel: "Xóa khoản thu",
+    });
+    if (!accepted) return;
     try {
       await deleteThuPhiHoKhau(item.id);
-      alert("Đã xóa khoản thu");
-      loadDataForDot(selectedDotId);
+      notify("Đã xóa khoản thu");
+      handleCloseModal();
+      loadDataForDot(dotId);
     } catch (err) {
-      alert(err.response?.data?.message || "Có lỗi xảy ra khi xóa");
+      notify(apiErrorMessage(err, "Có lỗi xảy ra khi xóa"), "error");
     }
   };
 
-  const handleCloseModal = () => {
-    setShowModal(false);
-    setModalMode("");
-    setEditingItem(null);
-    setCalculatedData(null);
-  };
+  const bind = (name) => ({
+    value: formData[name],
+    onChange: (e) => setFormData({ ...formData, [name]: e.target.value }),
+  });
 
-  const getTrangThaiLabel = (trangThai) => {
-    const labels = {
-      DA_NOP: "Đã nộp",
-      CHUA_NOP: "Chưa nộp",
-      NOP_THUA: "Nộp thừa",
-    };
-    return labels[trangThai] || trangThai;
-  };
+  // ========== ĐỢT BẮT BUỘC ==========
 
-  // ========== RENDER HELPERS ==========
-
-  const renderOverviewCards = () => {
-    if (!selectedDot) return null;
-
-    if (selectedDot.loai === "BAT_BUOC") {
-      const totalHouseholds = overview?.tongHo || 0;
-      const paid = overview?.soHoDaNop || 0;
-      const unpaid = overview?.soHoChuaNop || 0;
-      const totalMoney = overview?.tongDaThu || 0;
-
-      return (
-        <div className="overview-cards">
-          <div className="overview-card">
-            <div className="overview-icon">🏠</div>
-            <div className="overview-content">
-              <div className="overview-label">Tổng số hộ</div>
-              <div className="overview-value">{totalHouseholds}</div>
-            </div>
-          </div>
-          <div className="overview-card overview-success">
-            <div className="overview-icon">✅</div>
-            <div className="overview-content">
-              <div className="overview-label">Đã thu</div>
-              <div className="overview-value">{paid}</div>
-            </div>
-          </div>
-          <div className="overview-card overview-warning">
-            <div className="overview-icon">⏳</div>
-            <div className="overview-content">
-              <div className="overview-label">Chưa thu</div>
-              <div className="overview-value">{unpaid}</div>
-            </div>
-          </div>
-          <div className="overview-card overview-info">
-            <div className="overview-icon">💰</div>
-            <div className="overview-content">
-              <div className="overview-label">Tổng tiền đã thu</div>
-              <div className="overview-value">
-                {Number(totalMoney || 0).toLocaleString("vi-VN")} đ
-              </div>
-            </div>
-          </div>
-        </div>
-      );
-    }
-
-    // TU_NGUYEN summary computed from list
-    const totalPayments = thuPhiRecords.length;
-    const totalAmount = thuPhiRecords.reduce((sum, item) => sum + (item.tongPhi || 0), 0);
-
-    return (
-      <div className="overview-cards">
-        <div className="overview-card">
-          <div className="overview-icon">🧾</div>
-          <div className="overview-content">
-            <div className="overview-label">Số khoản thu</div>
-            <div className="overview-value">{totalPayments}</div>
-          </div>
-        </div>
-        <div className="overview-card overview-success">
-          <div className="overview-icon">💰</div>
-          <div className="overview-content">
-            <div className="overview-label">Tổng tiền đã thu</div>
-            <div className="overview-value">
-              {Number(totalAmount || 0).toLocaleString("vi-VN")} đ
-            </div>
-          </div>
-        </div>
-        <div className="overview-card overview-info">
-          <div className="overview-icon">📅</div>
-          <div className="overview-content">
-            <div className="overview-label">Khoảng thời gian</div>
-            <div className="overview-value" style={{ fontSize: "14px" }}>
-              {selectedDot
-                ? `${new Date(selectedDot.ngayBatDau).toLocaleDateString("vi-VN")} - ${new Date(selectedDot.ngayKetThuc).toLocaleDateString("vi-VN")}`
-                : ""}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  const renderBatBuocTable = () => {
+  const renderBatBuoc = () => {
     const households = overview?.households || [];
+    const paidCount = overview?.soHoDaNop || 0;
+    const unpaidCount = overview?.soHoChuaNop || 0;
+    const collected = Number(overview?.tongDaThu || 0);
+    const expected = Number(overview?.tongDuKien || 0);
 
-    const filteredHouseholds = households.filter((hk) => {
-      const matchStatus =
-        statusFilter === "ALL" ||
-        (statusFilter === "DA_NOP" && hk.trangThai !== "CHUA_NOP") ||
-        (statusFilter === "CHUA_NOP" && hk.trangThai === "CHUA_NOP");
+    const keyword = normalizeText(searchTerm);
+    const visible = households.filter(
+      (hk) =>
+        (statusFilter === "ALL" || isPaid(hk) === (statusFilter === "DA_NOP")) &&
+        (!keyword || normalizeText(hk.soHoKhau).includes(keyword) || normalizeText(hk.tenChuHo).includes(keyword))
+    );
 
-      const keyword = searchTerm.trim().toLowerCase();
-      const matchKeyword =
-        keyword.length === 0 ||
-        (hk.soHoKhau || "").toLowerCase().includes(keyword) ||
-        (hk.tenChuHo || "").toLowerCase().includes(keyword);
-
-      return matchStatus && matchKeyword;
-    });
+    const columns = [
+      { header: "STT", className: "index", cell: (_, index) => index + 1 },
+      { header: "Số hộ khẩu", cell: (hk) => <HouseholdNumber number={hk.soHoKhau} /> },
+      { header: "Chủ hộ", className: "strong", cell: (hk) => hk.tenChuHo || "-" },
+      { header: "Trạng thái", cell: (hk) => <StatusBadge status={paymentOf(hk.trangThai)} /> },
+      {
+        header: "Phải nộp",
+        className: "num nowrap",
+        cell: (hk) => (
+          <span>
+            {formatMoney(hk.tongPhi)}
+            {!hk.id && <small className="muted"> tạm tính</small>}
+          </span>
+        ),
+      },
+      { header: "Ngày thu", className: "nowrap", cell: (hk) => formatDate(hk.ngayThu) },
+      canEdit && {
+        header: "Thao tác",
+        className: "actions",
+        cell: (hk) => (
+          <div className="row-actions">
+            {isPaid(hk) ? (
+              <>
+                <button type="button" className="btn btn-quiet btn-sm" onClick={() => handleOpenDetail(hk)}>
+                  Chi tiết
+                </button>
+                <button type="button" className="btn btn-danger-quiet btn-sm" onClick={() => handleDelete(hk)}>
+                  Xóa
+                </button>
+              </>
+            ) : (
+              <>
+                {hk.id && (
+                  <button
+                    type="button"
+                    className="btn btn-danger-quiet btn-sm"
+                    onClick={() => handleCancelCharge(hk)}
+                    disabled={isSubmitting}
+                  >
+                    Hủy
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => handlePayVnpay(hk)}
+                  disabled={isSubmitting || !hk.tongPhi}
+                >
+                  VNPAY
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => handleOpenCollect(hk)}
+                  disabled={isSubmitting}
+                >
+                  Thu phí
+                </button>
+              </>
+            )}
+          </div>
+        ),
+      },
+    ].filter(Boolean);
 
     return (
-      <div className="table-container">
-        <div className="filters-row">
-          <div className="filter-group">
-            <label>Trạng thái:</label>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="dot-select"
+      <>
+        <section className="collection" aria-label="Tiến độ thu">
+          <div className="collection-summary">
+            <p className="collection-money">
+              <strong>{formatMoney(collected)}</strong> đã thu trên {formatMoney(expected)}
+            </p>
+            <div
+              className="collection-track"
+              role="progressbar"
+              aria-label="Tỉ lệ tiền đã thu"
+              aria-valuenow={expected ? Math.round((collected / expected) * 100) : 0}
+              aria-valuemin={0}
+              aria-valuemax={100}
             >
-              <option value="ALL">Tất cả</option>
-              <option value="DA_NOP">Đã nộp</option>
-              <option value="CHUA_NOP">Chưa nộp</option>
-            </select>
+              <span style={{ width: `${expected ? Math.min(100, (collected / expected) * 100) : 0}%` }} />
+            </div>
+            <p>
+              {formatPercent(collected, expected)} số tiền, {formatNumber(paidCount)}/{formatNumber(overview?.tongHo)} hộ
+              đã nộp
+            </p>
           </div>
-          <div className="filter-group search-group">
-            <label>Tìm kiếm:</label>
+
+          {households.length > 0 && (
+            <div className="household-grid">
+              <p className="household-legend">
+                <span className="household-key paid" /> Đã nộp
+                <span className="household-key" /> Chưa nộp
+              </p>
+              <ul>
+                {households.map((hk) => (
+                  <li key={hk.hoKhauId}>
+                    <button
+                      type="button"
+                      className={isPaid(hk) ? "paid" : undefined}
+                      onClick={() => {
+                        setStatusFilter("ALL");
+                        setSearchTerm(hk.soHoKhau);
+                      }}
+                      aria-label={`Hộ ${hk.soHoKhau}, ${hk.tenChuHo}, ${paymentOf(hk.trangThai).label}. Tìm hộ này trong bảng`}
+                    >
+                      {hk.soHoKhau}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+
+        <div className="toolbar">
+          <div className="search">
+            <Icon name="search" />
             <input
-              type="text"
-              placeholder="Số hộ khẩu hoặc tên chủ hộ"
+              type="search"
+              className="input"
+              aria-label="Tìm hộ trong đợt thu"
+              placeholder="Tìm số hộ khẩu hoặc chủ hộ"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
+          <Segmented
+            label="Lọc theo trạng thái"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              { value: "ALL", label: "Tất cả", count: households.length },
+              { value: "CHUA_NOP", label: "Chưa nộp", count: unpaidCount },
+              { value: "DA_NOP", label: "Đã nộp", count: paidCount },
+            ]}
+          />
         </div>
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>STT</th>
-              <th>Số hộ khẩu</th>
-              <th>Tên chủ hộ</th>
-              <th>Trạng thái</th>
-              <th>Tổng phí</th>
-              <th>Ngày thu</th>
-              {canEdit && <th>Thao tác</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {filteredHouseholds.length === 0 ? (
-              <tr>
-                <td colSpan={canEdit ? 7 : 6} className="empty-message">
-                  Không có dữ liệu
-                </td>
-              </tr>
+
+        <DataTable
+          caption="Tình hình nộp phí của từng hộ"
+          columns={columns}
+          rows={visible}
+          rowKey={(hk) => hk.hoKhauId}
+          empty={
+            households.length === 0 ? (
+              <EmptyState icon="home" title="Chưa có hộ khẩu nào để thu">
+                <p>Thêm hộ khẩu trước, danh sách hộ cần nộp sẽ tự hiện ở đây.</p>
+              </EmptyState>
             ) : (
-              filteredHouseholds.map((hk, index) => (
-                <tr key={hk.hoKhauId || index}>
-                  <td style={{ textAlign: "center" }}>{index + 1}</td>
-                  <td>{hk.soHoKhau || "-"}</td>
-                  <td>{hk.tenChuHo || "-"}</td>
-                  <td style={{ textAlign: "center" }}>
-                    <span className={`status-badge status-${hk.trangThai}`}>
-                      {getTrangThaiLabel(hk.trangThai)}
-                    </span>
-                  </td>
-                  <td style={{ textAlign: "right" }}>
-                    {hk.tongPhi
-                      ? hk.tongPhi.toLocaleString("vi-VN") + " đ"
-                      : "-"}
-                  </td>
-                  <td style={{ textAlign: "center" }}>
-                    {hk.ngayThu
-                      ? new Date(hk.ngayThu).toLocaleDateString("vi-VN")
-                      : "-"}
-                  </td>
-                  {canEdit && (
-                    <td style={{ textAlign: "center" }}>
-                      {hk.trangThai === "CHUA_NOP" ? (
-                        <div className="action-buttons">
-                          <button
-                            className="btn-thu-phi"
-                            onClick={() => handleOpenThuPhiBatBuoc(hk)}
-                            disabled={isSubmitting}
-                          >
-                            Thu phí
-                          </button>
-                          <button
-                            className="btn-vnpay"
-                            onClick={() => handleThanhToanVnpay(hk)}
-                            disabled={isSubmitting || !hk.tongPhi}
-                          >
-                            VNPAY
-                          </button>
-                          {hk.id && (
-                            <button
-                              className="btn-delete"
-                              onClick={() => handleDeleteBatBuoc(hk)}
-                              disabled={isSubmitting}
-                              title="Hủy khoản đã chốt để tính lại theo nhân khẩu hiện tại"
-                            >
-                              Hủy
-                            </button>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="action-buttons">
-                          <button
-                            className="btn-edit"
-                            onClick={() => handleOpenViewBatBuoc(hk)}
-                          >
-                            Chi tiết
-                          </button>
-                          <button
-                            className="btn-delete"
-                            onClick={() => handleDeleteBatBuoc(hk)}
-                          >
-                            Xóa
-                          </button>
-                        </div>
-                      )}
-                    </td>
-                  )}
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-    );
-  };
-
-  const renderTuNguyenTable = () => {
-    return (
-      <div className="table-container">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>STT</th>
-              <th>Số hộ khẩu</th>
-              <th>Tên chủ hộ</th>
-              <th>Ngày thu</th>
-              <th>Số tiền</th>
-              <th>Ghi chú</th>
-              {canEdit && <th>Thao tác</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {thuPhiRecords.length === 0 ? (
-              <tr>
-                <td colSpan={canEdit ? 7 : 6} className="empty-message">
-                  Chưa có khoản thu nào
-                </td>
-              </tr>
-            ) : (
-              thuPhiRecords.map((record, index) => (
-                <tr key={record.id}>
-                  <td style={{ textAlign: "center" }}>{index + 1}</td>
-                  <td>{record.soHoKhau || "-"}</td>
-                  <td>{record.tenChuHo || "-"}</td>
-                  <td style={{ textAlign: "center" }}>
-                    {record.ngayThu
-                      ? new Date(record.ngayThu).toLocaleDateString("vi-VN")
-                      : "-"}
-                  </td>
-                  <td style={{ textAlign: "right" }}>
-                    {record.tongPhi
-                      ? record.tongPhi.toLocaleString("vi-VN") + " đ"
-                      : "-"}
-                  </td>
-                  <td>{record.ghiChu || "-"}</td>
-                  {canEdit && (
-                    <td>
-                      <div className="action-buttons">
-                        <button
-                          className="btn-delete"
-                          onClick={() => handleDeleteTuNguyen(record)}
-                        >
-                          Xóa
-                        </button>
-                      </div>
-                    </td>
-                  )}
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-    );
-  };
-
-  const renderModal = () => {
-    if (!showModal) return null;
-
-    if (modalMode === "thu_phi_bat_buoc" && calculatedData) {
-      return (
-        <div className="modal-overlay" onClick={handleCloseModal}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2>Thu phí bắt buộc</h2>
-              <button className="modal-close" onClick={handleCloseModal}>
-                ×
-              </button>
-            </div>
-            <form onSubmit={handleSubmitBatBuoc} className="modal-form">
-              <div className="info-display">
-                <div className="info-row">
-                  <span className="info-label">Hộ khẩu:</span>
-                  <span className="info-value">
-                    {calculatedData.soHoKhau} - {calculatedData.tenChuHo}
-                  </span>
-                </div>
-                <div className="info-row">
-                  <span className="info-label">Số người:</span>
-                  <span className="info-value">{calculatedData.soNguoi || 0}</span>
-                </div>
-                <div className="info-row">
-                  <span className="info-label">Định mức:</span>
-                  <span className="info-value">
-                    {(calculatedData.dinhMuc || 0).toLocaleString("vi-VN")} đ/người/tháng
-                  </span>
-                </div>
-                <div className="info-row">
-                  <span className="info-label">Số tháng:</span>
-                  <span className="info-value">{calculatedData.soThang || 0}</span>
-                </div>
-                <div className="info-row info-highlight">
-                  <span className="info-label">Tổng phí:</span>
-                  <span className="info-value">
-                    {(calculatedData.tongPhi || 0).toLocaleString("vi-VN")} đ
-                  </span>
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label>
-                  Ngày thu <span className="required">*</span>
-                </label>
-                <input
-                  type="date"
-                  value={batBuocFormData.ngayThu}
-                  onChange={(e) =>
-                    setBatBuocFormData({ ...batBuocFormData, ngayThu: e.target.value })
-                  }
-                  min={selectedDot?.ngayBatDau?.split("T")[0]}
-                  max={selectedDot?.ngayKetThuc?.split("T")[0]}
-                  required
-                />
-                <span className="field-hint">
-                  Trong khoảng: {selectedDot?.ngayBatDau ? new Date(selectedDot.ngayBatDau).toLocaleDateString("vi-VN") : ""} 
-                  {" - "}
-                  {selectedDot?.ngayKetThuc ? new Date(selectedDot.ngayKetThuc).toLocaleDateString("vi-VN") : ""}
-                </span>
-              </div>
-
-              <div className="form-group">
-                <label>Ghi chú</label>
-                <textarea
-                  value={batBuocFormData.ghiChu}
-                  onChange={(e) =>
-                    setBatBuocFormData({ ...batBuocFormData, ghiChu: e.target.value })
-                  }
-                  rows="3"
-                  placeholder="Nhập ghi chú (nếu có)"
-                />
-              </div>
-
-              <div className="form-actions">
-                <button type="button" className="btn-cancel" onClick={handleCloseModal}>
-                  Hủy
-                </button>
-                <button type="submit" className="btn-submit" disabled={isSubmitting}>
-                  {isSubmitting ? "Đang xử lý..." : "Xác nhận thu phí"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      );
-    }
-
-    if (modalMode === "view_bat_buoc" && editingItem) {
-      const dinhMuc = selectedDot?.dinhMuc || 0;
-      const soNguoi = editingItem.soNguoi || 0;
-      const soThang = editingItem.soThang || 0;
-      const tongPhi = editingItem.tongPhi || 0;
-      const hasFormulaData = dinhMuc && soNguoi && soThang && tongPhi;
-      const formulaText = hasFormulaData
-        ? `${dinhMuc.toLocaleString("vi-VN")} × ${soNguoi} × ${soThang} = ${tongPhi.toLocaleString("vi-VN")} đ`
-        : "Không đủ dữ liệu để hiển thị công thức";
-
-      return (
-        <div className="modal-overlay" onClick={handleCloseModal}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2>Chi tiết khoản thu</h2>
-              <button className="modal-close" onClick={handleCloseModal}>
-                ×
-              </button>
-            </div>
-            <div className="modal-form detail-modal">
-              <div className="detail-grid">
-                <div className="detail-card">
-                  <div className="detail-label">Hộ khẩu</div>
-                  <div className="detail-value strong">
-                    {editingItem.soHoKhau} - {editingItem.tenChuHo}
-                  </div>
-                </div>
-                <div className="detail-card">
-                  <div className="detail-label">Số người</div>
-                  <div className="detail-value">{soNguoi || "-"}</div>
-                </div>
-                <div className="detail-card">
-                  <div className="detail-label">Định mức</div>
-                  <div className="detail-value">
-                    {dinhMuc
-                      ? `${dinhMuc.toLocaleString("vi-VN")} đ/người/tháng`
-                      : "-"}
-                  </div>
-                </div>
-                <div className="detail-card">
-                  <div className="detail-label">Số tháng</div>
-                  <div className="detail-value">{soThang || "-"}</div>
-                </div>
-                <div className="detail-card highlight">
-                  <div className="detail-label">Tổng phí</div>
-                  <div className="detail-value emphasis">
-                    {tongPhi ? `${tongPhi.toLocaleString("vi-VN")} đ` : "-"}
-                  </div>
-                </div>
-                <div className="detail-card">
-                  <div className="detail-label">Ngày thu</div>
-                  <div className="detail-value">
-                    {editingItem.ngayThu
-                      ? new Date(editingItem.ngayThu).toLocaleDateString("vi-VN")
-                      : "-"}
-                  </div>
-                </div>
-                <div className="detail-card">
-                  <div className="detail-label">Ghi chú</div>
-                  <div className="detail-value note">{editingItem.ghiChu || "-"}</div>
-                </div>
-              </div>
-
-              <div className="formula-card">
-                <div className="detail-label">Công thức</div>
-                <div className="formula-text">Định mức × Số người × Số tháng = Tổng phí</div>
-                <div className="formula-value">{formulaText}</div>
-              </div>
-
-              <div className="form-actions" style={{ justifyContent: "space-between" }}>
-                <div>
-                  <button
-                    type="button"
-                    className="btn-delete"
-                    onClick={() => handleDeleteBatBuoc(editingItem)}
-                  >
-                    Xóa
-                  </button>
-                </div>
-                <div style={{ display: "flex", gap: "10px" }}>
-                  <button type="button" className="btn-cancel" onClick={handleCloseModal}>
-                    Đóng
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      );
-    }
-
-    if (modalMode === "create_tu_nguyen") {
-      return (
-        <div className="modal-overlay" onClick={handleCloseModal}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2>Thêm khoản thu</h2>
-              <button className="modal-close" onClick={handleCloseModal}>
-                ×
-              </button>
-            </div>
-            <form onSubmit={handleSubmitTuNguyen} className="modal-form" noValidate>
-              <div className="form-group">
-                <label>
-                  Hộ khẩu <span className="required">*</span>
-                </label>
-                <select
-                  value={formData.hoKhauId}
-                  onChange={(e) =>
-                    setFormData({ ...formData, hoKhauId: e.target.value })
-                  }
-                  required
+              <EmptyState title="Không có hộ nào khớp điều kiện tìm">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    setSearchTerm("");
+                    setStatusFilter("ALL");
+                  }}
                 >
-                  <option value="">Chọn hộ khẩu</option>
-                  {hoKhaus.map((hk) => (
-                    <option key={hk.id} value={hk.id}>
-                      {hk.soHoKhau} - {hk.tenChuHo}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="form-row">
-                <div className="form-group">
-                  <label>
-                    Ngày thu <span className="required">*</span>
-                  </label>
-                  <input
-                    type="date"
-                    value={formData.ngayThu}
-                    onChange={(e) =>
-                      setFormData({ ...formData, ngayThu: e.target.value })
-                    }
-                    min={selectedDot?.ngayBatDau?.split("T")[0]}
-                    max={selectedDot?.ngayKetThuc?.split("T")[0]}
-                    required
-                  />
-                </div>
-                <div className="form-group">
-                  <label>
-                    Số tiền (VNĐ) <span className="required">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    value={formData.tongPhi}
-                    onChange={(e) =>
-                      setFormData({ ...formData, tongPhi: e.target.value })
-                    }
-                    min="1000"
-                    step="1000"
-                    placeholder="Nhập số tiền"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label>Ghi chú</label>
-                <textarea
-                  value={formData.ghiChu}
-                  onChange={(e) =>
-                    setFormData({ ...formData, ghiChu: e.target.value })
-                  }
-                  rows="3"
-                  placeholder="Nhập ghi chú (nếu có)"
-                />
-              </div>
-
-              <div className="form-actions">
-                <button type="button" className="btn-cancel" onClick={handleCloseModal}>
-                  Hủy
+                  Bỏ tìm kiếm và bộ lọc
                 </button>
-                <button type="submit" className="btn-submit" disabled={isSubmitting}>
-                  {isSubmitting ? "Đang xử lý..." : "Thêm mới"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      );
-    }
-
-    return null;
+              </EmptyState>
+            )
+          }
+        />
+      </>
+    );
   };
 
-  // ========== MAIN RENDER ==========
+  // ========== ĐỢT TỰ NGUYỆN ==========
 
-  if (loading && dotThuPhis.length === 0) {
-    return <div className="page-loading">Đang tải...</div>;
-  }
-
-  return (
-    <div className="thu-phi-ho-khau-page">
-      <div className="page-header">
-        <h1 className="page-title">Thu phí hộ khẩu</h1>
-        <div className="header-actions">
-          {canEdit && selectedDot?.loai === "TU_NGUYEN" && (
-            <button className="btn-add" onClick={handleOpenCreateTuNguyen}>
-              + Thêm khoản thu
+  const renderTuNguyen = () => {
+    const total = thuPhiRecords.reduce((sum, item) => sum + (item.tongPhi || 0), 0);
+    const columns = [
+      { header: "STT", className: "index", cell: (_, index) => index + 1 },
+      { header: "Số hộ khẩu", cell: (item) => <HouseholdNumber number={item.soHoKhau} /> },
+      { header: "Chủ hộ", className: "strong", cell: (item) => item.tenChuHo || "-" },
+      { header: "Ngày thu", className: "nowrap", cell: (item) => formatDate(item.ngayThu) },
+      { header: "Số tiền", className: "num nowrap", cell: (item) => formatMoney(item.tongPhi) },
+      { header: "Ghi chú", cell: (item) => item.ghiChu || "-" },
+      canEdit && {
+        header: "Thao tác",
+        className: "actions",
+        cell: (item) => (
+          <div className="row-actions">
+            <button type="button" className="btn btn-danger-quiet btn-sm" onClick={() => handleDelete(item)}>
+              Xóa
             </button>
-          )}
-          {canEdit && selectedDot?.loai === "BAT_BUOC" && (
-            <button className="btn-add" onClick={handlePhatHanh} disabled={isSubmitting}>
-              Phát hành đợt thu
-            </button>
-          )}
-          <button className="btn-refresh" onClick={handleRefresh} disabled={!selectedDotId}>
-            🔄 Làm mới
-          </button>
-        </div>
-      </div>
-
-      {error && <div className="error-message">{error}</div>}
-
-      <div className="filters-section">
-        <div className="filter-group">
-          <label>Chọn đợt thu phí:</label>
-          <select
-            value={selectedDotId}
-            onChange={(e) => setSelectedDotId(e.target.value)}
-            className="dot-select"
-          >
-            <option value="">-- Chọn đợt thu phí --</option>
-            {dotThuPhis.map((dot) => (
-              <option key={dot.id} value={dot.id}>
-                {dot.tenDot} ({dot.loai === "BAT_BUOC" ? "Bắt buộc" : "Tự nguyện"})
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {selectedDot && (
-          <div className="period-info">
-            <span className={`loai-badge loai-${selectedDot.loai}`}>
-              {selectedDot.loai === "BAT_BUOC" ? "Bắt buộc" : "Tự nguyện"}
-            </span>
-            <span className="period-dates">
-              {new Date(selectedDot.ngayBatDau).toLocaleDateString("vi-VN")} 
-              {" - "}
-              {new Date(selectedDot.ngayKetThuc).toLocaleDateString("vi-VN")}
-            </span>
-            {selectedDot.loai === "BAT_BUOC" && selectedDot.dinhMuc && (
-              <span className="period-dinh-muc">
-                Định mức: {selectedDot.dinhMuc.toLocaleString("vi-VN")} đ
-              </span>
-            )}
           </div>
-        )}
-      </div>
+        ),
+      },
+    ].filter(Boolean);
 
-      {selectedDotId && (
-        <>
-          {loading ? (
-            <div className="page-loading">Đang tải dữ liệu...</div>
-          ) : (
+    return (
+      <>
+        <section className="collection" aria-label="Kết quả thu">
+          <div className="collection-summary">
+            <p className="collection-money">
+              <strong>{formatMoney(total)}</strong> đã thu
+            </p>
+            <p>{formatNumber(thuPhiRecords.length)} hộ đóng góp</p>
+          </div>
+        </section>
+        <DataTable
+          caption="Các khoản đóng góp tự nguyện"
+          columns={columns}
+          rows={thuPhiRecords}
+          rowKey={(item) => item.id}
+          empty={
+            <EmptyState icon="wallet" title="Chưa có khoản thu nào">
+              <p>Khi có hộ đóng góp, ghi lại số tiền bằng nút Thêm khoản thu.</p>
+            </EmptyState>
+          }
+        />
+      </>
+    );
+  };
+
+  // ========== HỘP THOẠI ==========
+
+  const renderEquation = ({ soNguoi, dinhMuc, soThang, tongPhi }) => (
+    <p className="equation">
+      <span>
+        {formatNumber(soNguoi)} người × {formatMoney(dinhMuc)} × {formatNumber(soThang)} tháng =
+      </span>
+      <strong>{formatMoney(tongPhi)}</strong>
+    </p>
+  );
+
+  const renderHousehold = ({ soHoKhau, tenChuHo }) => (
+    <div className="fee-household">
+      <HouseholdNumber number={soHoKhau} large />
+      <strong>{tenChuHo}</strong>
+    </div>
+  );
+
+  const renderDetailModal = () => (
+    <Modal title="Chi tiết khoản thu" closeOnBackdrop onClose={handleCloseModal}>
+      <div className="modal-body">
+        {renderHousehold(detailItem)}
+        {renderEquation({ ...detailItem, dinhMuc: selectedDot.dinhMuc })}
+        <dl className="facts">
+          <dt>Trạng thái</dt>
+          <dd>
+            <StatusBadge status={paymentOf(detailItem.trangThai)} />
+          </dd>
+          <dt>Ngày thu</dt>
+          <dd>{formatDate(detailItem.ngayThu)}</dd>
+          <dt>Ghi chú</dt>
+          <dd>{detailItem.ghiChu || "-"}</dd>
+        </dl>
+      </div>
+      <div className="modal-footer">
+        <button type="button" className="btn btn-danger-quiet push" onClick={() => handleDelete(detailItem)}>
+          Xóa khoản thu
+        </button>
+        <button type="button" className="btn btn-secondary" data-autofocus onClick={handleCloseModal}>
+          Đóng
+        </button>
+      </div>
+    </Modal>
+  );
+
+  const renderCollectModal = () => (
+    <Modal title={isBatBuoc ? "Thu phí" : "Thêm khoản thu"} onClose={handleCloseModal}>
+      <form onSubmit={handleSubmit}>
+        <div className="modal-body">
+          {isBatBuoc && (
             <>
-              {renderOverviewCards()}
-              {selectedDot?.loai === "BAT_BUOC"
-                ? renderBatBuocTable()
-                : renderTuNguyenTable()}
+              {renderHousehold(calculatedData)}
+              {renderEquation(calculatedData)}
             </>
           )}
-        </>
-      )}
+          <div className="form-grid">
+            {!isBatBuoc && (
+              <Field label="Hộ khẩu" required wide>
+                {(p) => (
+                  <select {...p} {...bind("hoKhauId")}>
+                    <option value="">Chọn hộ khẩu</option>
+                    {hoKhaus.map((hk) => (
+                      <option key={hk.id} value={hk.id}>
+                        {hk.soHoKhau} – {hk.tenChuHo}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+            )}
+            <Field label="Ngày thu" required wide={isBatBuoc} hint={periodHint}>
+              {(p) => (
+                <input
+                  {...p}
+                  type="date"
+                  min={selectedDot.ngayBatDau}
+                  max={selectedDot.ngayKetThuc}
+                  {...bind("ngayThu")}
+                />
+              )}
+            </Field>
+            {!isBatBuoc && (
+              <Field label="Số tiền (đồng)" required>
+                {(p) => <input {...p} type="number" inputMode="numeric" min="1" step="any" {...bind("tongPhi")} />}
+              </Field>
+            )}
+            <Field label="Ghi chú" wide>
+              {(p) => <textarea {...p} rows="2" {...bind("ghiChu")} />}
+            </Field>
+          </div>
+        </div>
+        <ErrorAlert message={submitError} />
+        <div className="modal-footer">
+          <button type="button" className="btn btn-secondary" onClick={handleCloseModal}>
+            Hủy
+          </button>
+          <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
+            {isSubmitting
+              ? "Đang lưu..."
+              : isBatBuoc
+                ? `Xác nhận thu ${formatMoney(calculatedData.tongPhi)}`
+                : "Thêm khoản thu"}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
 
-      {!selectedDotId && (
-        <div className="empty-state">
-          <p>Vui lòng chọn một đợt thu phí để xem chi tiết</p>
+  const hasData = dotId && loadedDotId === dotId;
+
+  return (
+    <div className="page">
+      <PageHeader title="Thu phí hộ khẩu">
+        <button type="button" className="btn btn-secondary" onClick={reload} disabled={loading}>
+          <Icon name="refresh" />
+          Làm mới
+        </button>
+        {canEdit && isBatBuoc && (
+          <button type="button" className="btn btn-primary" onClick={handlePhatHanh} disabled={isSubmitting}>
+            <Icon name="check" />
+            Phát hành đợt thu
+          </button>
+        )}
+        {canEdit && selectedDot && !isBatBuoc && (
+          <button type="button" className="btn btn-primary" onClick={() => openModal("voluntary")}>
+            <Icon name="plus" />
+            Thêm khoản thu
+          </button>
+        )}
+      </PageHeader>
+
+      {selectedDot && (
+        <div className="period">
+          <Field label="Đợt thu">
+            {(p) => (
+              <select {...p} value={dotId} onChange={(e) => setSearchParams({ dot: e.target.value })}>
+                {dotThuPhis.map((dot) => (
+                  <option key={dot.id} value={dot.id}>
+                    {dot.tenDot} ({FEE_TYPE_LABELS[dot.loai]})
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <p>
+            {formatDate(selectedDot.ngayBatDau)} – {formatDate(selectedDot.ngayKetThuc)}
+            {isBatBuoc && `, định mức ${formatMoney(selectedDot.dinhMuc)}/người/tháng`}
+          </p>
         </div>
       )}
 
-      {renderModal()}
+      <ErrorAlert message={error} onRetry={reload} />
+
+      {hasData && (isBatBuoc ? renderBatBuoc() : renderTuNguyen())}
+      {!hasData && loading && <TableSkeleton />}
+      {!loading && !error && dotThuPhis.length === 0 && (
+        <div className="table-wrap">
+          <EmptyState icon="calendar" title="Chưa có đợt thu phí nào">
+            <p>Cần có đợt thu trước khi ghi nhận tiền của từng hộ.</p>
+            <Link className="btn btn-secondary" to="/admin/dot-thu-phi">
+              Tới trang Đợt thu phí
+            </Link>
+          </EmptyState>
+        </div>
+      )}
+
+      {modalMode === "detail" && renderDetailModal()}
+      {(modalMode === "collect" || modalMode === "voluntary") && renderCollectModal()}
     </div>
   );
 }

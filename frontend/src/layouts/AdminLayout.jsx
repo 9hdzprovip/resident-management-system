@@ -1,162 +1,108 @@
-import { Outlet, useNavigate, useLocation } from "react-router-dom";
+import { useState } from "react";
+import { NavLink, Outlet } from "react-router-dom";
+import Icon from "../components/ui/Icon";
+import LogoMark from "../components/ui/LogoMark";
+import { ROLE_LABELS } from "../utils/labels";
 import "./AdminLayout.css";
 
+const NAV_GROUPS = [
+  { items: [{ path: "/admin/dashboard", label: "Tổng quan", icon: "overview" }] },
+  {
+    title: "Dân cư",
+    items: [
+      { path: "/admin/ho-khau", label: "Hộ khẩu", icon: "home" },
+      { path: "/admin/nhan-khau", label: "Nhân khẩu", icon: "users" },
+      { path: "/admin/bien-dong", label: "Biến động", icon: "history" },
+    ],
+  },
+  {
+    title: "Thu phí",
+    items: [
+      { path: "/admin/dot-thu-phi", label: "Đợt thu phí", icon: "calendar" },
+      { path: "/admin/thu-phi-ho-khau", label: "Thu phí hộ khẩu", icon: "wallet" },
+      { path: "/admin/doi-soat", label: "Đối soát", icon: "reconcile", roles: ["ADMIN", "KETOAN"] },
+    ],
+  },
+  {
+    title: "Hệ thống",
+    items: [{ path: "/admin/tai-khoan", label: "Tài khoản", icon: "account", roles: ["ADMIN"] }],
+  },
+];
+
 function AdminLayout() {
-  const navigate = useNavigate();
-  const location = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
   const role = localStorage.getItem("role") || "";
   const username = localStorage.getItem("username") || "";
+  const navGroups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => !item.roles || item.roles.includes(role)),
+  })).filter((group) => group.items.length > 0);
 
-  // Menu items với quyền truy cập
-  const menuItems = [
-    {
-      path: "/admin/dashboard",
-      label: "Tổng Quan",
-      icon: "chart",
-      roles: ["ADMIN", "TOTRUONG", "KETOAN"],
-    },
-    {
-      path: "/admin/ho-khau",
-      label: "Hộ Khẩu",
-      icon: "home",
-      roles: ["ADMIN", "TOTRUONG", "KETOAN"],
-    },
-    {
-      path: "/admin/nhan-khau",
-      label: "Nhân Khẩu",
-      icon: "users",
-      roles: ["ADMIN", "TOTRUONG", "KETOAN"],
-    },
-    {
-      path: "/admin/bien-dong",
-      label: "Biến Động",
-      icon: "edit",
-      roles: ["ADMIN", "TOTRUONG", "KETOAN"],
-    },
-    {
-      path: "/admin/dot-thu-phi",
-      label: "Đợt Thu Phí",
-      icon: "calendar",
-      roles: ["ADMIN", "KETOAN", "TOTRUONG"],
-    },
-    {
-      path: "/admin/thu-phi-ho-khau",
-      label: "Thu Phí Hộ Khẩu",
-      icon: "credit",
-      roles: ["ADMIN", "KETOAN", "TOTRUONG"],
-    },
-    {
-      path: "/admin/doi-soat",
-      label: "Đối Soát",
-      icon: "check",
-      roles: ["ADMIN", "KETOAN"],
-    },
-    {
-      path: "/admin/tai-khoan",
-      label: "Tài Khoản",
-      icon: "user",
-      roles: ["ADMIN"],
-    },
-  ];
-
-  // Kiểm tra quyền truy cập menu
-  const hasAccess = (itemRoles) => {
-    return itemRoles.includes(role);
-  };
-
-  // Render SVG icon
-  const renderIcon = (iconName) => {
-    const iconMap = {
-      chart: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>,
-      home: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>,
-      users: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>,
-      edit: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 4 19 18 17 20 3 6"></polyline><line x1="3" y1="20" x2="5" y2="22"></line><path d="M20 4l2 2"></path></svg>,
-      calendar: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>,
-      credit: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>,
-      check: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>,
-      user: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>,
-    };
-    return iconMap[iconName] || iconName;
-  };
-
-  // Xử lý click menu
-  const handleMenuClick = (item) => {
-    navigate(item.path);
-  };
-
-  // Đăng xuất
   const handleLogout = () => {
-    // Xóa tất cả thông tin đăng nhập
     localStorage.removeItem("token");
     localStorage.removeItem("username");
     localStorage.removeItem("role");
-    
-    // Force reload về login để tránh màn hình trắng
+    // Tải lại hẳn trang để xoá mọi dữ liệu còn trong bộ nhớ
     window.location.href = "/login";
   };
 
-  // Lấy tên vai trò hiển thị
-  const getRoleName = (role) => {
-    const roleMap = {
-      ADMIN: "Quản trị viên",
-      TOTRUONG: "Tổ trưởng",
-      KETOAN: "Kế toán",
-    };
-    return roleMap[role] || role;
-  };
-
   return (
-    <div className="admin-layout">
-      {/* Sidebar */}
-      <aside className="admin-sidebar">
-        <div className="sidebar-header">
-          <img src="/logo.jpg" alt="Logo" className="sidebar-logo" />
-          <h2 className="sidebar-title">SKYLINE MANAGER</h2>
+    <div className={`shell${menuOpen ? " shell-open" : ""}`}>
+      <a className="skip-link" href="#noi-dung">
+        Tới nội dung chính
+      </a>
+
+      <aside className="rail" onKeyDown={(e) => e.key === "Escape" && setMenuOpen(false)}>
+        <div className="rail-top">
+          <div className="brand">
+            <LogoMark size={34} />
+            <span>SKYLINE MANAGER</span>
+          </div>
+          <button
+            type="button"
+            className="rail-toggle"
+            aria-expanded={menuOpen}
+            aria-controls="menu-chinh"
+            aria-label={menuOpen ? "Đóng menu" : "Mở menu"}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <Icon name={menuOpen ? "close" : "menu"} size={22} />
+          </button>
         </div>
 
-        <nav className="sidebar-nav">
-          {menuItems.map((item) => {
-            const isActive = location.pathname === item.path;
-            const canAccess = hasAccess(item.roles);
+        <div className="rail-body" id="menu-chinh">
+          <nav aria-label="Menu chính">
+            {navGroups.map((group) => (
+              <div className="nav-group" key={group.title ?? "chung"}>
+                {group.title && <p>{group.title}</p>}
+                {group.items.map((item) => (
+                  <NavLink key={item.path} to={item.path} className="nav-link" onClick={() => setMenuOpen(false)}>
+                    <Icon name={item.icon} size={19} />
+                    {item.label}
+                  </NavLink>
+                ))}
+              </div>
+            ))}
+          </nav>
 
-            return (
-              <button
-                key={item.path}
-                className={`nav-item ${isActive ? "active" : ""} ${
-                  !canAccess ? "disabled" : ""
-                }`}
-                onClick={() => handleMenuClick(item)}
-                disabled={!canAccess}
-                title={!canAccess ? "Không có quyền truy cập" : ""}
-              >
-                <span className="nav-icon">{renderIcon(item.icon)}</span>
-                <span className="nav-label">{item.label}</span>
-                {!canAccess && <span className="nav-lock">🔒</span>}
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="sidebar-footer">
-          <div className="user-info">
-            <div className="user-name">{username}</div>
-            <div className="user-role">{getRoleName(role)}</div>
+          <div className="rail-user">
+            <div>
+              <strong>{username}</strong>
+              <span>{ROLE_LABELS[role] || role}</span>
+            </div>
+            <button type="button" onClick={handleLogout}>
+              <Icon name="logout" size={17} />
+              Đăng xuất
+            </button>
           </div>
-          <button className="logout-btn" onClick={handleLogout}>
-            Đăng xuất
-          </button>
         </div>
       </aside>
 
-      {/* Main Content */}
-      <main className="admin-main">
-        <div className="admin-content">
-          <Outlet />
-        </div>
+      <main className="content" id="noi-dung" tabIndex={-1}>
+        <Outlet />
       </main>
     </div>
   );
 }
 
 export default AdminLayout;
-

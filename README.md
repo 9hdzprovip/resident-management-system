@@ -54,8 +54,7 @@ resident-management-system/
 - React + Vite
 - React Router DOM
 - Axios
-- Chart.js + react-chartjs-2
-- CSS thuần theo từng page
+- CSS thuần, component dùng chung trong `src/components/ui` (xem DESIGN.md)
 ---
 
 ## Chạy project trên local
