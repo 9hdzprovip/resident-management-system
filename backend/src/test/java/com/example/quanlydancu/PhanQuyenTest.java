@@ -48,7 +48,7 @@ class PhanQuyenTest extends IntegrationTest {
     @Test
     void cuDanKhongVaoDuocApiCuaCanBo() {
         Set<String> khongCanVaiTro = Set.of("/api/auth/login", "/api/auth/doi-mat-khau",
-                "/api/thanh-toan/vnpay/ipn", "/api/gia-lap-vnpay", "/api/gia-lap-vnpay/ket-qua");
+                "/api/thanh-toan/vnpay/ipn", "/api/thanh-toan/sepay/ipn", "/api/gia-lap-vnpay", "/api/gia-lap-vnpay/ket-qua");
         handlerMapping.getHandlerMethods().forEach((mapping, handler) -> {
             for (String url : mapping.getPatternValues()) {
                 if (!url.startsWith("/api/") || url.startsWith("/api/cu-dan/") || khongCanVaiTro.contains(url)) {

@@ -7,6 +7,7 @@ import com.example.quanlydancu.enums.TrangThaiGiaoDich;
 import com.example.quanlydancu.enums.TrangThaiThuPhi;
 import com.example.quanlydancu.repository.GiaoDichThanhToanRepository;
 import com.example.quanlydancu.repository.ThuPhiHoKhauRepository;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -26,6 +27,7 @@ public class GhiNhanThanhToanService {
 
     private final GiaoDichThanhToanRepository giaoDichRepo;
     private final ThuPhiHoKhauRepository thuPhiRepo;
+    private final EntityManager em;
 
     public void thuTienMat(ThuPhiHoKhau khoan, LocalDate ngayThu, String nguoiThu) {
         GiaoDichThanhToan gd = giaoDichRepo.save(GiaoDichThanhToan.builder()
@@ -46,6 +48,7 @@ public class GhiNhanThanhToanService {
         gd.setNgayThanhToan(thoiDiem);
 
         ThuPhiHoKhau khoan = thuPhiRepo.khoaTheoId(gd.getThuPhi().getId()).orElseThrow();
+        em.refresh(khoan); // bản nạp trước khi khoá có thể cũ
         switch (khoan.getTrangThai()) {
             case CHUA_NOP -> {
                 khoan.setTrangThai(TrangThaiThuPhi.DA_NOP);

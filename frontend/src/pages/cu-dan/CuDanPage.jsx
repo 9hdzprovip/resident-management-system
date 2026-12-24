@@ -11,6 +11,7 @@ import { useFeedback } from "../../components/ui/feedbackContext";
 import { apiErrorMessage } from "../../utils/apiError";
 import { formatDate, formatMoney } from "../../utils/format";
 import { paymentOf, transactionOf } from "../../utils/labels";
+import { moTrangThanhToan } from "../../utils/moTrangThanhToan";
 import { datPhaiDoiMatKhau } from "../../utils/phien";
 import "./CuDanPage.css";
 
@@ -51,7 +52,7 @@ function CuDanPage() {
     };
   }, [lanTai, navigate]);
 
-  // Bấm Quay lại từ trang VNPAY: trình duyệt có thể dựng lại trang cũ với nút còn bị khoá
+  // Bấm Quay lại từ trang thanh toán: trình duyệt có thể dựng lại trang cũ với nút còn bị khoá
   useEffect(() => {
     const khiHienLai = (e) => {
       if (!e.persisted) return;
@@ -77,8 +78,7 @@ function CuDanPage() {
     }
     setDangNop(khoan.id);
     try {
-      const { url } = await nopTien(khoan.id, taoMoi);
-      window.location.assign(url);
+      moTrangThanhToan(await nopTien(khoan.id, taoMoi));
     } catch (err) {
       notify(apiErrorMessage(err, "Không tạo được giao dịch. Vui lòng thử lại."), "error");
       setDangNop(null);
@@ -91,7 +91,7 @@ function CuDanPage() {
     try {
       const { trangThai } = await kiemTraGiaoDichCuaToi(khoan.maGiaoDichCho);
       if (trangThai === "THANH_CONG") notify("Đã nhận được tiền");
-      else if (trangThai === "CHO") notify("VNPAY chưa có kết quả. Vui lòng kiểm tra lại sau ít phút.");
+      else if (trangThai === "CHO") notify("Chưa có kết quả. Vui lòng kiểm tra lại sau ít phút.");
       else notify("Lần nộp trước không thành công, bạn có thể nộp lại.", "error");
       taiLai();
     } catch (err) {
@@ -169,7 +169,7 @@ function CuDanPage() {
                   disabled={dangNop !== null}
                   aria-label={`${k.maGiaoDichCho ? "Nộp lại" : "Nộp tiền"} ${k.tenDot}`}
                 >
-                  {dangNop === k.id ? "Đang chuyển sang VNPAY..." : k.maGiaoDichCho ? "Nộp lại" : "Nộp tiền"}
+                  {dangNop === k.id ? "Đang mở trang thanh toán..." : k.maGiaoDichCho ? "Nộp lại" : "Nộp tiền"}
                 </button>
               </li>
             ))}

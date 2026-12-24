@@ -10,7 +10,7 @@ import com.example.quanlydancu.enums.LoaiThuPhi;
 import com.example.quanlydancu.enums.TrangThaiGiaoDich;
 import com.example.quanlydancu.enums.TrangThaiThuPhi;
 import com.example.quanlydancu.exception.NotFoundException;
-import com.example.quanlydancu.payment.ThanhToanVnpayService;
+import com.example.quanlydancu.payment.ThanhToanOnlineService;
 import com.example.quanlydancu.repository.GiaoDichThanhToanRepository;
 import com.example.quanlydancu.repository.HoKhauRepository;
 import com.example.quanlydancu.repository.TaiKhoanRepository;
@@ -37,7 +37,7 @@ public class CuDanService {
     private final HoKhauRepository hoKhauRepo;
     private final ThuPhiHoKhauRepository thuPhiRepo;
     private final GiaoDichThanhToanRepository giaoDichRepo;
-    private final ThanhToanVnpayService thanhToan;
+    private final ThanhToanOnlineService thanhToan;
 
     public CuDanHoDto ho(Authentication auth) {
         HoKhau ho = hoCuaToi(auth);
@@ -47,13 +47,13 @@ public class CuDanService {
     public List<CuDanKhoanThuDto> khoanThu(Authentication auth) {
         Long hoId = hoCuaToi(auth).getId();
         Map<Long, String> dangCho = new HashMap<>(); // xếp theo id nên giữ lại giao dịch mới nhất
-        giaoDichRepo.findByThuPhiHoKhauIdAndKenhAndTrangThaiOrderByIdAsc(hoId, KenhThanhToan.VNPAY, TrangThaiGiaoDich.CHO)
+        giaoDichRepo.findByThuPhiHoKhauIdAndKenhNotAndTrangThaiOrderByIdAsc(hoId, KenhThanhToan.TIEN_MAT, TrangThaiGiaoDich.CHO)
                 .forEach(g -> dangCho.put(g.getThuPhi().getId(), g.getMaGiaoDich()));
         return thuPhiRepo.khoanBatBuocCuaHo(hoId).stream()
                 .map(t -> CuDanKhoanThuDto.tu(t, dangCho.get(t.getId()))).toList();
     }
 
-    public ThanhToanVnpayService.KetQuaTao thanhToan(Long khoanId, boolean taoMoi, String ip, Authentication auth) {
+    public ThanhToanOnlineService.KetQuaTao thanhToan(Long khoanId, boolean taoMoi, String ip, Authentication auth) {
         Long hoId = hoCuaToi(auth).getId();
         // Chỉ kiểm tra tồn tại, không nạp entity, để bước khoá dòng phía sau đọc trạng thái mới nhất
         if (!thuPhiRepo.existsByIdAndHoKhauIdAndTrangThaiNotAndDotThuPhiLoai(
@@ -65,7 +65,7 @@ public class CuDanService {
 
     public CuDanGiaoDichDto kiemTra(String maGiaoDich, Authentication auth) {
         Long hoId = hoCuaToi(auth).getId();
-        if (!giaoDichRepo.existsByKenhAndMaGiaoDichAndThuPhiHoKhauId(KenhThanhToan.VNPAY, maGiaoDich, hoId)) {
+        if (!giaoDichRepo.existsByKenhNotAndMaGiaoDichAndThuPhiHoKhauId(KenhThanhToan.TIEN_MAT, maGiaoDich, hoId)) {
             throw new NotFoundException("Không tìm thấy giao dịch " + maGiaoDich);
         }
         return CuDanGiaoDichDto.tu(thanhToan.kiemTra(maGiaoDich));

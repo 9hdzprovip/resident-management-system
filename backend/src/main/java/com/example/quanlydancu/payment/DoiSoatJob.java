@@ -13,7 +13,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 @Slf4j
 public class DoiSoatJob {
 
-    private final ThanhToanVnpayService service;
+    private final ThanhToanOnlineService service;
 
     @Scheduled(initialDelayString = "PT2M", fixedDelayString = "PT5M")
     public void chay() {

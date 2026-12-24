@@ -2,7 +2,7 @@
 
 const KHOA = ["token", "username", "role", "phaiDoiMatKhau"];
 
-/** VNPAY đưa mọi người dùng về đây (VNPAY_RETURN_URL), sau đó mới tách theo vai trò. */
+/** Cổng thanh toán đưa mọi người dùng về đây (VNPAY_RETURN_URL), sau đó mới tách theo vai trò. */
 export const KET_QUA_THANH_TOAN = "/thanh-toan/ket-qua";
 
 export const luuPhien = ({ token, username, role, phaiDoiMatKhau }) => {

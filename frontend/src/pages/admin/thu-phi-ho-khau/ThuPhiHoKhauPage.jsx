@@ -9,7 +9,7 @@ import {
 } from "../../../api/thuPhiHoKhauApi";
 import { getAllHoKhau } from "../../../api/hoKhauApi";
 import { getAllDotThuPhi, phatHanhDotThuPhi } from "../../../api/dotThuPhiApi";
-import { taoThanhToanVnpay } from "../../../api/thanhToanApi";
+import { taoThanhToanOnline } from "../../../api/thanhToanApi";
 import DataTable from "../../../components/ui/DataTable";
 import EmptyState from "../../../components/ui/EmptyState";
 import ErrorAlert from "../../../components/ui/ErrorAlert";
@@ -25,6 +25,7 @@ import { useFeedback } from "../../../components/ui/feedbackContext";
 import { formatDate, formatMoney, formatNumber, formatPercent, normalizeText, todayIso } from "../../../utils/format";
 import { FEE_TYPE_LABELS, paymentOf } from "../../../utils/labels";
 import { apiErrorMessage } from "../../../utils/apiError";
+import { moTrangThanhToan } from "../../../utils/moTrangThanhToan";
 import "./ThuPhiHoKhauPage.css";
 
 const EMPTY_FORM = { hoKhauId: "", ngayThu: "", tongPhi: "", ghiChu: "" };
@@ -160,14 +161,13 @@ function ThuPhiHoKhauPage() {
     }
   };
 
-  /** Chuyển sang trang VNPAY; trả xong trình duyệt quay về /thanh-toan/ket-qua. */
-  const handlePayVnpay = async (item) => {
+  /** Chuyển sang trang của cổng thanh toán; trả xong trình duyệt quay về /thanh-toan/ket-qua. */
+  const handlePayOnline = async (item) => {
     try {
       setIsSubmitting(true);
-      const { url } = await taoThanhToanVnpay(item.hoKhauId, dotId);
-      window.location.assign(url);
+      moTrangThanhToan(await taoThanhToanOnline(item.hoKhauId, dotId));
     } catch (err) {
-      notify(apiErrorMessage(err, "Không tạo được giao dịch VNPAY"), "error");
+      notify(apiErrorMessage(err, "Không tạo được giao dịch online"), "error");
       setIsSubmitting(false);
     }
   };
@@ -340,10 +340,10 @@ function ThuPhiHoKhauPage() {
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
-                  onClick={() => handlePayVnpay(hk)}
+                  onClick={() => handlePayOnline(hk)}
                   disabled={isSubmitting || !hk.tongPhi}
                 >
-                  VNPAY
+                  Thu online
                 </button>
                 <button
                   type="button"

@@ -1,4 +1,4 @@
-export const KENH = { TIEN_MAT: "Tiền mặt", VNPAY: "VNPAY" };
+export const KENH = { TIEN_MAT: "Tiền mặt", VNPAY: "VNPAY", SEPAY: "SePay" };
 
 export const TRANG_THAI_GIAO_DICH = {
   CHO: "Đang chờ",

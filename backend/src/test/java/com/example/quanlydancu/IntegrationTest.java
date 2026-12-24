@@ -28,6 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
         "app.jwt.secret=a2hvYS1jaGktZHVuZy1jaG8tdGVzdC1raG9uZy1kdW5nLXRoYXQtMTIzNDU2",
         "app.admin.password=mat-khau-test",
+        "app.kenh-online=VNPAY",
         "app.vnpay.gia-lap=true"})
 @AutoConfigureMockMvc
 public abstract class IntegrationTest {

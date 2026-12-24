@@ -26,7 +26,7 @@ function AppRouter() {
         {/* Trang login – logic redirect nếu đã đăng nhập sẽ xử lý bên trong LoginPage */}
         <Route path="/login" element={<LoginPage />} />
 
-        {/* VNPAY_RETURN_URL trỏ về đây, dùng chung cho mọi vai trò */}
+        {/* Cổng thanh toán đưa về đây (VNPAY_RETURN_URL), dùng chung cho mọi vai trò */}
         <Route
           path="/thanh-toan/ket-qua"
           element={

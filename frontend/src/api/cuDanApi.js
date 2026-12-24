@@ -13,7 +13,7 @@ export const getKhoanThuCuaToi = async () => {
 };
 
 /**
- * Tạo giao dịch VNPAY cho một khoản. Trả về {maGiaoDich, url}
+ * Tạo giao dịch online cho một khoản. Mở trang trả tiền bằng moTrangThanhToan
  * Khoản đang có giao dịch chờ kết quả thì backend từ chối, trừ khi taoMoi = true
  */
 export const nopTien = async (khoanId, taoMoi = false) => {

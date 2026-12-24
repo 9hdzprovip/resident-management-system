@@ -5,6 +5,7 @@ import com.example.quanlydancu.enums.TrangThaiGiaoDich;
 import com.example.quanlydancu.enums.TrangThaiThuPhi;
 import com.example.quanlydancu.exception.BadRequestException;
 import com.example.quanlydancu.repository.GiaoDichThanhToanRepository;
+import com.fasterxml.jackson.databind.JsonNode;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -12,6 +13,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -25,27 +28,27 @@ import java.util.Map;
 @RestController
 @RequiredArgsConstructor
 @Slf4j
-@Tag(name = "Thanh toán", description = "Thanh toán online qua VNPAY và đối soát")
+@Tag(name = "Thanh toán", description = "Thanh toán online và đối soát")
 public class ThanhToanController {
 
     private final VnpayGateway vnpay;
-    private final ThanhToanVnpayService service;
+    private final ThanhToanOnlineService service;
     private final GiaoDichThanhToanRepository giaoDichRepo;
     private final JdbcTemplate jdbc;
 
     public record TaoThanhToanDto(@NotNull Long hoKhauId, @NotNull Long dotThuPhiId) {}
 
-    @PostMapping("/api/thanh-toan/vnpay")
+    @PostMapping("/api/thanh-toan/online")
     @PreAuthorize("hasAnyAuthority('ADMIN','KETOAN')")
-    @Operation(summary = "Tạo URL thanh toán VNPAY cho khoản thu bắt buộc của một hộ")
-    public ThanhToanVnpayService.KetQuaTao tao(@Valid @RequestBody TaoThanhToanDto dto,
+    @Operation(summary = "Tạo trang thanh toán online cho khoản thu bắt buộc của một hộ")
+    public ThanhToanOnlineService.KetQuaTao tao(@Valid @RequestBody TaoThanhToanDto dto,
                                                HttpServletRequest req, Authentication auth) {
         return service.tao(dto.hoKhauId(), dto.dotThuPhiId(), req.getRemoteAddr(), auth.getName());
     }
 
     @PostMapping("/api/thanh-toan/{maGiaoDich}/kiem-tra")
     @PreAuthorize("hasAnyAuthority('ADMIN','KETOAN')")
-    @Operation(summary = "Xem kết quả giao dịch, hỏi lại VNPAY nếu còn chờ")
+    @Operation(summary = "Xem kết quả giao dịch, hỏi lại cổng thanh toán nếu còn chờ")
     public GiaoDichResponseDto kiemTra(@PathVariable String maGiaoDich) {
         return service.kiemTra(maGiaoDich);
     }
@@ -64,7 +67,7 @@ public class ThanhToanController {
         }
         String ma;
         try {
-            ma = service.xuLyKetQua(KetQuaVnpay.tuThamSo(thamSo));
+            ma = service.xuLyKetQua(KenhThanhToan.VNPAY, VnpayGateway.docIpn(thamSo));
         } catch (RuntimeException e) {
             log.error("Xử lý IPN lỗi, vnp_TxnRef={}", thamSo.get("vnp_TxnRef"), e);
             ma = "99";
@@ -74,7 +77,15 @@ public class ThanhToanController {
         return ma;
     }
 
-    public record DoiSoatDto(BigDecimal tongTienMat, BigDecimal tongVnpay, long soGiaoDichCho,
+    /** SePay gọi trực tiếp, không có JWT. Trả 503 khi chưa hỏi lại được SePay, để được báo lại. */
+    @PostMapping("/api/thanh-toan/sepay/ipn")
+    @Operation(summary = "IPN của SePay")
+    public ResponseEntity<Map<String, Boolean>> ipnSepay(@RequestBody JsonNode body) {
+        boolean xong = service.nhanBaoSepay(body.path("order").path("order_invoice_number").asText());
+        return ResponseEntity.status(xong ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE).body(Map.of("success", xong));
+    }
+
+    public record DoiSoatDto(BigDecimal tongTienMat, BigDecimal tongOnline, long soGiaoDichCho,
                              List<GiaoDichResponseDto> canXuLy, List<GiaoDichResponseDto> giaoDich) {}
 
     @GetMapping("/api/doi-soat")
@@ -90,16 +101,16 @@ public class ThanhToanController {
         List<GiaoDichResponseDto> thanhCong = ds.stream()
                 .filter(g -> g.trangThai() == TrangThaiGiaoDich.THANH_CONG).toList();
         return new DoiSoatDto(
-                tong(thanhCong, KenhThanhToan.TIEN_MAT),
-                tong(thanhCong, KenhThanhToan.VNPAY),
+                tong(thanhCong, true),
+                tong(thanhCong, false),
                 ds.stream().filter(g -> g.trangThai() == TrangThaiGiaoDich.CHO).count(),
                 thanhCong.stream().filter(g -> g.trangThaiKhoan() == TrangThaiThuPhi.NOP_THUA
                         || g.trangThaiKhoan() == TrangThaiThuPhi.DA_HUY).toList(),
                 ds);
     }
 
-    private static BigDecimal tong(List<GiaoDichResponseDto> ds, KenhThanhToan kenh) {
-        return ds.stream().filter(g -> g.kenh() == kenh).map(GiaoDichResponseDto::soTien)
+    private static BigDecimal tong(List<GiaoDichResponseDto> ds, boolean tienMat) {
+        return ds.stream().filter(g -> (g.kenh() == KenhThanhToan.TIEN_MAT) == tienMat).map(GiaoDichResponseDto::soTien)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 }

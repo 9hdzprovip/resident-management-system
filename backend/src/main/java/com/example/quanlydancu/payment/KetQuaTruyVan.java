@@ -1,6 +1,6 @@
 package com.example.quanlydancu.payment;
 
-public record KetQuaTruyVan(Loai loai, KetQuaVnpay chiTiet) {
+public record KetQuaTruyVan(Loai loai, KetQuaGiaoDich chiTiet) {
 
     public enum Loai { THANH_CONG, THAT_BAI, CHUA_XONG, KHONG_RO }
 

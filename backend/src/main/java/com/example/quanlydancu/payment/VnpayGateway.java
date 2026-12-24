@@ -1,12 +1,14 @@
 package com.example.quanlydancu.payment;
 
 import com.example.quanlydancu.entity.GiaoDichThanhToan;
+import com.example.quanlydancu.enums.KenhThanhToan;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -18,6 +20,7 @@ import java.security.MessageDigest;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -29,7 +32,7 @@ import java.util.stream.Stream;
 /** Giao tiếp với VNPAY 2.1.0: tạo URL thanh toán, kiểm tra chữ ký, truy vấn giao dịch. */
 @Component
 @Slf4j
-public class VnpayGateway {
+public class VnpayGateway implements CongThanhToan {
 
     /** VNPAY tính mọi thời điểm theo GMT+7. */
     public static final ZoneId GIO_VN = ZoneId.of("Asia/Ho_Chi_Minh");
@@ -44,7 +47,21 @@ public class VnpayGateway {
         this.http = http.build();
     }
 
-    public String taoUrlThanhToan(GiaoDichThanhToan gd, String payUrl, String ip) {
+    @Override
+    public KenhThanhToan kenh() {
+        return KenhThanhToan.VNPAY;
+    }
+
+    @Override
+    public boolean daCauHinh() {
+        return cauHinh.daCauHinh();
+    }
+
+    @Override
+    public TrangThanhToan taoTrang(GiaoDichThanhToan gd, String ip) {
+        String payUrl = cauHinh.giaLap()
+                ? ServletUriComponentsBuilder.fromCurrentContextPath().path(GiaLapVnpayController.DUONG_DAN).toUriString()
+                : cauHinh.payUrl();
         Map<String, String> p = new TreeMap<>();
         p.put("vnp_Version", "2.1.0");
         p.put("vnp_Command", "pay");
@@ -59,7 +76,31 @@ public class VnpayGateway {
         p.put("vnp_IpAddr", ip);
         p.put("vnp_CreateDate", gd.getNgayTao().format(DINH_DANG));
         p.put("vnp_ExpireDate", gd.getNgayTao().plusMinutes(HET_HAN_PHUT).format(DINH_DANG));
-        return payUrl + "?" + chuoiDaKy(p);
+        return new TrangThanhToan(payUrl + "?" + chuoiDaKy(p), null);
+    }
+
+    /** Đọc tham số IPN. Người gọi phải kiểm tra chữ ký trước. */
+    static KetQuaGiaoDich docIpn(Map<String, String> p) {
+        String ma = p.get("vnp_ResponseCode");
+        return new KetQuaGiaoDich(p.get("vnp_TxnRef"), docSoTien(p.get("vnp_Amount")),
+                "00".equals(ma) && "00".equals(p.get("vnp_TransactionStatus")),
+                ma, p.get("vnp_BankCode"), p.get("vnp_TransactionNo"), docThoiDiem(p.get("vnp_PayDate")));
+    }
+
+    private static BigDecimal docSoTien(String s) {
+        try {
+            return new BigDecimal(s).movePointLeft(2);
+        } catch (NumberFormatException | NullPointerException e) {
+            return null;
+        }
+    }
+
+    private static LocalDateTime docThoiDiem(String s) {
+        try {
+            return LocalDateTime.parse(s, DINH_DANG);
+        } catch (DateTimeParseException | NullPointerException e) {
+            return null;
+        }
     }
 
     /** Ghép tham số thành query string có vnp_SecureHash ở cuối. */
@@ -78,7 +119,8 @@ public class VnpayGateway {
         return bangNhau(hmac(ghep(p)), chuKy);
     }
 
-    /** Hỏi VNPAY kết quả giao dịch (querydr). Lỗi mạng hoặc chữ ký sai trả KHONG_RO. */
+    /** Gọi querydr. */
+    @Override
     public KetQuaTruyVan truyVan(GiaoDichThanhToan gd) {
         if (cauHinh.giaLap()) {
             return KetQuaTruyVan.cua(KetQuaTruyVan.Loai.CHUA_XONG);
@@ -127,9 +169,9 @@ public class VnpayGateway {
             case "02" -> KetQuaTruyVan.Loai.THAT_BAI;
             default -> KetQuaTruyVan.Loai.KHONG_RO; // giao dịch đảo, hoàn tiền, nghi ngờ: để kế toán xem
         };
-        return new KetQuaTruyVan(loai, new KetQuaVnpay(gd.getMaGiaoDich(), r.path("vnp_Amount").asText(),
+        return new KetQuaTruyVan(loai, new KetQuaGiaoDich(gd.getMaGiaoDich(), docSoTien(r.path("vnp_Amount").asText()),
                 loai == KetQuaTruyVan.Loai.THANH_CONG, trangThai, r.path("vnp_BankCode").asText(null),
-                r.path("vnp_TransactionNo").asText(null), r.path("vnp_PayDate").asText(null)));
+                r.path("vnp_TransactionNo").asText(null), docThoiDiem(r.path("vnp_PayDate").asText(null))));
     }
 
     static String soTienVnpay(BigDecimal soTien) {

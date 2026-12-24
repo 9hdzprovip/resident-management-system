@@ -68,7 +68,7 @@ class VnpayGatewayTest {
         server.expect(requestTo("http://api")).andRespond(withSuccess(traLoi("00", "bi-mat"), MediaType.APPLICATION_JSON));
         KetQuaTruyVan kq = gateway.truyVan(gd);
         assertThat(kq.loai()).isEqualTo(KetQuaTruyVan.Loai.THANH_CONG);
-        assertThat(kq.chiTiet().maGiaoDichVnpay()).isEqualTo("77");
+        assertThat(kq.chiTiet().maGiaoDichNgoai()).isEqualTo("77");
     }
 
     @Test

@@ -1,6 +1,6 @@
 package com.example.quanlydancu;
 
-import com.example.quanlydancu.payment.ThanhToanVnpayService;
+import com.example.quanlydancu.payment.ThanhToanOnlineService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,7 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class ThanhToanVnpayTest extends IntegrationTest {
 
-    @Autowired ThanhToanVnpayService service;
+    @Autowired ThanhToanOnlineService service;
 
     private long ho;
     private long dot;
@@ -43,7 +43,7 @@ class ThanhToanVnpayTest extends IntegrationTest {
     }
 
     private String taoGiaoDich() throws Exception {
-        return doc(post("/api/thanh-toan/vnpay", Map.of("hoKhauId", ho, "dotThuPhiId", dot)).andExpect(status().isOk()))
+        return doc(post("/api/thanh-toan/online", Map.of("hoKhauId", ho, "dotThuPhiId", dot)).andExpect(status().isOk()))
                 .get("maGiaoDich").asText();
     }
 
@@ -123,7 +123,7 @@ class ThanhToanVnpayTest extends IntegrationTest {
         String nay = LocalDate.now().toString();
         get("/api/doi-soat?tuNgay=" + nay + "&denNgay=" + nay)
                 .andExpect(jsonPath("$.tongTienMat").value(6000.0))
-                .andExpect(jsonPath("$.tongVnpay").value(6000.0))
+                .andExpect(jsonPath("$.tongOnline").value(6000.0))
                 .andExpect(jsonPath("$.canXuLy.length()").value(2));
     }
 
@@ -133,7 +133,7 @@ class ThanhToanVnpayTest extends IntegrationTest {
         delete("/api/thu-phi-ho-khau/1").andExpect(status().isUnprocessableEntity());
         ipn(ipnUrl(ma, "600000", "00"));
         delete("/api/thu-phi-ho-khau/1").andExpect(status().isUnprocessableEntity());
-        post("/api/thanh-toan/vnpay", Map.of("hoKhauId", ho, "dotThuPhiId", dot)).andExpect(status().isUnprocessableEntity());
+        post("/api/thanh-toan/online", Map.of("hoKhauId", ho, "dotThuPhiId", dot)).andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -148,7 +148,7 @@ class ThanhToanVnpayTest extends IntegrationTest {
 
     @Test
     void trangGiaLapChayTronLuong() throws Exception {
-        String url = doc(post("/api/thanh-toan/vnpay", Map.of("hoKhauId", ho, "dotThuPhiId", dot))).get("url").asText();
+        String url = doc(post("/api/thanh-toan/online", Map.of("hoKhauId", ho, "dotThuPhiId", dot))).get("url").asText();
         mvc.perform(mo(URI.create(url))).andExpect(status().isOk()).andExpect(content().string(containsString("6,000 đ")));
         URI chon = URI.create(url.replace("/api/gia-lap-vnpay?", "/api/gia-lap-vnpay/ket-qua?ma=00&"));
         String ve = mvc.perform(mo(chon)).andExpect(status().isFound()).andReturn().getResponse().getRedirectedUrl();
@@ -158,7 +158,7 @@ class ThanhToanVnpayTest extends IntegrationTest {
 
     @Test
     void phanQuyen() throws Exception {
-        goi("TOTRUONG", HttpMethod.POST, "/api/thanh-toan/vnpay", Map.of("hoKhauId", ho, "dotThuPhiId", dot)).andExpect(status().isForbidden());
+        goi("TOTRUONG", HttpMethod.POST, "/api/thanh-toan/online", Map.of("hoKhauId", ho, "dotThuPhiId", dot)).andExpect(status().isForbidden());
         goi("TOTRUONG", HttpMethod.GET, "/api/doi-soat?tuNgay=2026-01-01&denNgay=2026-01-02", null).andExpect(status().isForbidden());
     }
 }

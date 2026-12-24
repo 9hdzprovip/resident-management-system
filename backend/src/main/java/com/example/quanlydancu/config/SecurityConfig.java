@@ -52,8 +52,8 @@ public class SecurityConfig {
                 
                 // Auth & Swagger - public access
                 .requestMatchers("/api/auth/login").permitAll()
-                // VNPAY gọi trực tiếp, xác thực bằng chữ ký. Trang giả lập chỉ tồn tại khi VNPAY_GIA_LAP=true
-                .requestMatchers("/api/thanh-toan/vnpay/ipn", "/api/gia-lap-vnpay/**").permitAll()
+                // Cổng thanh toán gọi trực tiếp: VNPAY xác thực bằng chữ ký, SePay thì backend tự hỏi lại. Trang giả lập chỉ tồn tại khi VNPAY_GIA_LAP=true
+                .requestMatchers("/api/thanh-toan/vnpay/ipn", "/api/thanh-toan/sepay/ipn", "/api/gia-lap-vnpay/**").permitAll()
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
                 
                 // All other /api/** endpoints require authentication

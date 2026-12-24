@@ -148,7 +148,7 @@ class CuDanTest extends IntegrationTest {
                 .andExpect(jsonPath("$.nguoiThucHien").doesNotExist());
         String nay = LocalDate.now().toString();
         goi("KETOAN", HttpMethod.GET, "/api/doi-soat?tuNgay=" + nay + "&denNgay=" + nay, null)
-                .andExpect(jsonPath("$.tongVnpay").value(6000.0))
+                .andExpect(jsonPath("$.tongOnline").value(6000.0))
                 .andExpect(jsonPath("$.giaoDich[0].nguoiThucHien").value("HKA"));
     }
 

@@ -140,8 +140,8 @@ function DoiSoatPage() {
               <dd>{formatTien(data.tongTienMat)}</dd>
             </div>
             <div>
-              <dt>VNPAY</dt>
-              <dd>{formatTien(data.tongVnpay)}</dd>
+              <dt>Online</dt>
+              <dd>{formatTien(data.tongOnline)}</dd>
             </div>
             <div>
               <dt>Giao dịch đang chờ</dt>

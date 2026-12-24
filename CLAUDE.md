@@ -43,7 +43,7 @@ npm test           # Vitest; một file: npx vitest run src/utils/cccd.test.js
 - `TU_NGUYEN`: client bắt buộc gửi `tongPhi`; `dinhMuc` luôn bằng 0; không trả online được.
 - Số người tính phí đến từ các truy vấn đếm trong `NhanKhauRepository`.
 
-**VNPAY** nằm ở package `payment`. IPN và `querydr` cùng đi qua `ThanhToanVnpayService.xuLyKetQua`; trang ReturnURL ở frontend chỉ hỏi kết quả, không gạch nợ. Mọi thời điểm gửi VNPAY theo GMT+7. `VNPAY_GIA_LAP=true` bật trang giả lập để thử không cần tài khoản sandbox (test cũng dùng chế độ này).
+**Thanh toán online** nằm ở package `payment`. Mỗi cổng là một `CongThanhToan` (`VnpayGateway`, `SepayGateway`); `KENH_ONLINE` chọn cổng cho giao dịch mới, giao dịch cũ vẫn hỏi đúng cổng đã tạo ra nó. Mọi kết quả đi qua `ThanhToanOnlineService.xuLyKetQua`. IPN của VNPAY xác thực bằng chữ ký; IPN của SePay không được tin, chỉ là lời nhắc để backend tự hỏi lại API đơn hàng; trang ReturnURL ở frontend chỉ hỏi kết quả, không gạch nợ. Mọi thời điểm gửi VNPAY theo GMT+7. `VNPAY_GIA_LAP=true` bật trang giả lập để thử không cần tài khoản sandbox (test cũng dùng chế độ này).
 
 **Entity giữ khoá ngoại hai kiểu.** `NhanKhau` và `BienDong` ghi qua trường `Long hoKhauId`, còn quan hệ `hoKhau` là chỉ đọc (`insertable = false`). `ThuPhiHoKhau` thì dùng quan hệ thật.
 

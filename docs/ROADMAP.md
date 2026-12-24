@@ -68,6 +68,8 @@ dot_thu_phi 1──n thu_phi_ho_khau 1──n giao_dich_thanh_toan        vnpay_
 
 ## Giai đoạn 3: Thanh toán online qua VNPAY sandbox
 
+**Đổi sang SePay (24/12/2026):** đã kích hoạt merchant VNPAY nhưng không nhận được thư chứa khoá, nên dùng Cổng thanh toán SePay, môi trường Sandbox. Đặt `KENH_ONLINE=SEPAY`; code VNPAY vẫn giữ để dùng lại khi có khoá. Đã có test tự động, **chưa thử với sandbox thật của SePay**.
+
 **Đã có code và test tự động.** Phạm vi là đồ án nên chỉ chạy trên **sandbox**: không có tiền thật, không cần hợp đồng ngân hàng.
 
 Chưa đăng ký sandbox thì đặt `VNPAY_GIA_LAP=true` trong `backend/.env`: ứng dụng tự đóng vai VNPAY, có trang chọn kết quả và gửi IPN có chữ ký. Ai mở được trang này đều tự xác nhận được thanh toán, nên không bật khi đưa lên mạng.
@@ -124,7 +126,7 @@ VNPAY dừng khi nhận `00` hoặc `02`; các mã khác bị gọi lại, tối
 ```text
 com.example.quanlydancu.payment
 ├── VnpayGateway             # tạo URL, kiểm tra chữ ký, querydr
-├── ThanhToanVnpayService    # tạo giao dịch, xử lý kết quả
+├── ThanhToanOnlineService    # tạo giao dịch, xử lý kết quả
 ├── GhiNhanThanhToanService  # nơi duy nhất chuyển khoản sang đã nộp
 ├── ThanhToanController      # các endpoint bên dưới
 ├── DoiSoatJob               # 5 phút một lần, hỏi lại giao dịch còn chờ
@@ -134,7 +136,7 @@ com.example.quanlydancu.payment
 | Endpoint | Quyền |
 |---|---|
 | `POST /api/dot-thu-phi/{id}/phat-hanh` | ADMIN, KETOAN |
-| `POST /api/thanh-toan/vnpay` | ADMIN, KETOAN |
+| `POST /api/thanh-toan/online` | ADMIN, KETOAN |
 | `POST /api/thanh-toan/{maGiaoDich}/kiem-tra` | ADMIN, KETOAN |
 | `GET /api/thanh-toan/vnpay/ipn` | Công khai, kiểm tra chữ ký |
 | `GET /api/doi-soat?tuNgay=&denNgay=` | ADMIN, KETOAN |
@@ -211,7 +213,7 @@ Tất cả dùng `@PreAuthorize("hasAuthority('CU_DAN')")` và đặt trong mộ
 **Số hộ khẩu dùng lại:** JWT chỉ ghi tên đăng nhập. Xoá HK001 rồi tạo hộ HK001 mới có tài khoản thì token của chủ cũ khớp với tài khoản mới. Token cư dân phải mang thêm id tài khoản và được đối chiếu ở mỗi request.
 
 - Khoản hoặc giao dịch của hộ khác trả **404**, không trả 403, để không lộ là mã đó có tồn tại.
-- Gọi `ThanhToanVnpayService.taoChoKhoan(...)` sau khi đã kiểm tra khoản thuộc hộ. Không đi đường `layHoacTaoKhoanBatBuoc` để tạo khoản mới từ phía cư dân.
+- Gọi `ThanhToanOnlineService.taoChoKhoan(...)` sau khi đã kiểm tra khoản thuộc hộ. Không đi đường `layHoacTaoKhoanBatBuoc` để tạo khoản mới từ phía cư dân.
 - Dùng DTO riêng, không trả `nguoiThucHien` hay `ghiChu` của cán bộ.
 - Các API hiện có đều liệt kê rõ vai trò trong `@PreAuthorize` nên `CU_DAN` tự động bị 403. Thêm test để giữ điều này khi có API mới.
 

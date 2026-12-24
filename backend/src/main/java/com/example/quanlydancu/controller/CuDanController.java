@@ -3,7 +3,7 @@ package com.example.quanlydancu.controller;
 import com.example.quanlydancu.dto.response.CuDanGiaoDichDto;
 import com.example.quanlydancu.dto.response.CuDanHoDto;
 import com.example.quanlydancu.dto.response.CuDanKhoanThuDto;
-import com.example.quanlydancu.payment.ThanhToanVnpayService;
+import com.example.quanlydancu.payment.ThanhToanOnlineService;
 import com.example.quanlydancu.service.CuDanService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -39,9 +39,9 @@ public class CuDanController {
 
     @PostMapping("/khoan-thu/{id}/thanh-toan")
     @PreAuthorize("hasAuthority('CU_DAN')")
-    @Operation(summary = "Tạo giao dịch và URL thanh toán VNPAY",
+    @Operation(summary = "Tạo giao dịch và trang thanh toán online",
             description = "Khoản đang có giao dịch chờ kết quả thì trả 422, trừ khi gửi taoMoi=true")
-    public ThanhToanVnpayService.KetQuaTao thanhToan(@PathVariable Long id,
+    public ThanhToanOnlineService.KetQuaTao thanhToan(@PathVariable Long id,
                                                      @RequestParam(defaultValue = "false") boolean taoMoi,
                                                      HttpServletRequest req, Authentication auth) {
         return service.thanhToan(id, taoMoi, req.getRemoteAddr(), auth);
@@ -49,7 +49,7 @@ public class CuDanController {
 
     @PostMapping("/giao-dich/{maGiaoDich}/kiem-tra")
     @PreAuthorize("hasAuthority('CU_DAN')")
-    @Operation(summary = "Xem kết quả giao dịch, hỏi lại VNPAY nếu còn chờ")
+    @Operation(summary = "Xem kết quả giao dịch, hỏi lại cổng thanh toán nếu còn chờ")
     public CuDanGiaoDichDto kiemTra(@PathVariable String maGiaoDich, Authentication auth) {
         return service.kiemTra(maGiaoDich, auth);
     }

@@ -18,11 +18,13 @@ public interface GiaoDichThanhToanRepository extends JpaRepository<GiaoDichThanh
 
     Optional<GiaoDichThanhToan> findByKenhAndMaGiaoDich(KenhThanhToan kenh, String maGiaoDich);
 
-    boolean existsByKenhAndMaGiaoDichAndThuPhiHoKhauId(KenhThanhToan kenh, String maGiaoDich, Long hoKhauId);
+    Optional<GiaoDichThanhToan> findByKenhNotAndMaGiaoDich(KenhThanhToan kenh, String maGiaoDich);
 
-    boolean existsByThuPhiIdAndKenhAndTrangThai(Long thuPhiId, KenhThanhToan kenh, TrangThaiGiaoDich trangThai);
+    boolean existsByKenhNotAndMaGiaoDichAndThuPhiHoKhauId(KenhThanhToan kenh, String maGiaoDich, Long hoKhauId);
 
-    List<GiaoDichThanhToan> findByThuPhiHoKhauIdAndKenhAndTrangThaiOrderByIdAsc(
+    boolean existsByThuPhiIdAndKenhNotAndTrangThai(Long thuPhiId, KenhThanhToan kenh, TrangThaiGiaoDich trangThai);
+
+    List<GiaoDichThanhToan> findByThuPhiHoKhauIdAndKenhNotAndTrangThaiOrderByIdAsc(
             Long hoKhauId, KenhThanhToan kenh, TrangThaiGiaoDich trangThai);
 
     /** Khoá dòng để IPN gửi trùng cùng lúc chỉ được xử lý một lần. */
@@ -32,7 +34,7 @@ public interface GiaoDichThanhToanRepository extends JpaRepository<GiaoDichThanh
 
     boolean existsByThuPhiDotThuPhiId(Long dotThuPhiId);
 
-    List<GiaoDichThanhToan> findByKenhAndTrangThaiAndNgayTaoBefore(
+    List<GiaoDichThanhToan> findByKenhNotAndTrangThaiAndNgayTaoBefore(
             KenhThanhToan kenh, TrangThaiGiaoDich trangThai, LocalDateTime truoc);
 
     @Query("""

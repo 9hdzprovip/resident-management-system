@@ -95,10 +95,11 @@ docker compose up -d --build
 ```
 Mở http://localhost:8088.
 
-## Thử thanh toán VNPAY
-Chọn một trong hai cách trong `backend/.env`, rồi khởi động lại backend:
+## Thử thanh toán online
+Chọn một trong ba cách trong `backend/.env`, rồi khởi động lại backend:
 
 - **Giả lập, không cần đăng ký:** đặt `VNPAY_GIA_LAP=true`. Không bật khi đưa lên mạng.
+- **Sandbox của SePay:** ở my.sepay.vn vào Cổng thanh toán > Đăng ký > Sandbox, đặt `KENH_ONLINE=SEPAY`, điền `SEPAY_MERCHANT_ID` và `SEPAY_SECRET_KEY`. SePay chỉ quay về địa chỉ công khai nên phải mở tunnel (mục dưới).
 - **Sandbox của VNPAY:** đăng ký tại https://sandbox.vnpayment.vn/devreg/, điền `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` nhận qua email. Thẻ thử có trong [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ### Mở ra ngoài để thử bằng điện thoại và nhận IPN
@@ -106,10 +107,10 @@ Dùng bản Docker, một tunnel vào cổng 8088 là đủ cho cả web lẫn I
 
 1. Đăng ký [ngrok](https://dashboard.ngrok.com), lấy địa chỉ cố định ở mục Domains, rồi chạy `ngrok http 8088 --url=<địa chỉ đó>`.
 2. Tạo file `.env` ở thư mục gốc (không phải `backend/.env`) có dòng `WEB_URL=https://<địa chỉ đó>`, không có dấu `/` ở cuối.
-3. Trong `backend/.env`, đặt `VNPAY_GIA_LAP=false` và điền hai khoá VNPAY. IPN URL khai báo với VNPAY là `https://<địa chỉ đó>/api/thanh-toan/vnpay/ipn`.
+3. Trong `backend/.env`, đặt `VNPAY_GIA_LAP=false` và điền khoá của cổng đang dùng. IPN URL khai báo với SePay là `https://<địa chỉ đó>/api/thanh-toan/sepay/ipn`, với VNPAY là `https://<địa chỉ đó>/api/thanh-toan/vnpay/ipn`.
 4. Chạy lại `docker compose up -d --build`.
 
-Vào trang Thu Phí Hộ Khẩu, chọn một đợt bắt buộc, bấm "VNPAY" ở hộ chưa nộp. Kết quả xem ở trang Đối Soát.
+Vào trang Thu Phí Hộ Khẩu, chọn một đợt bắt buộc, bấm "Thu online" ở hộ chưa nộp. Kết quả xem ở trang Đối Soát.
 
 ## Kiểm thử
 ```
