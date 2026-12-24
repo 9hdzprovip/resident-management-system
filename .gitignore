@@ -80,13 +80,6 @@ docker/
 .env.docker
 .env.production
 
-
-/Frontendquanlydancu/Dockerfile
-/backend/queries/
-/Frontendquanlydancu/nginx.conf
-/Frontendquanlydancu/src/router/AppRouter.jsx
-/Frontendquanlydancu/src/pages/Login/LoginPage.jsx
-
 /backend/test/
 /backend/docs/
 /backend/queries/

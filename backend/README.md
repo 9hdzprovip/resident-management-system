@@ -35,7 +35,7 @@ docker compose up db -d       # chỉ bật database
 
 ### Cách 3: Cài đặt thủ công
 1. Cài PostgreSQL 16 và tạo DB `QuanLyDanCu`
-2. Chạy `psql -U postgres -d QuanLyDanCu -f quanlydancu.sql`
+2. Chạy `psql -U postgres -d QuanLyDanCu -f db/schema.sql`
 3. Điều chỉnh `src/main/resources/application.properties` nếu cần
 4. Khởi động bằng `./mvnw spring-boot:run`
 
@@ -130,7 +130,7 @@ curl -X POST http://localhost:8080/api/thu-phi-ho-khau \
 ```
 backend/
 ├── src/
-│   ├── main/java/com/example/QuanLyDanCu/
+│   ├── main/java/com/example/quanlydancu/
 │   │   ├── config/
 │   │   ├── controller/
 │   │   ├── dto/{request,response}/
@@ -140,10 +140,10 @@ backend/
 │   │   ├── security/
 │   │   └── service/
 │   └── resources/application.properties
-├── test/java/com/example/QuanLyDanCu/
+├── test/java/com/example/quanlydancu/
 ├── test/ (shell scripts)
 ├── docs/
-├── quanlydancu.sql
+├── db/schema.sql
 ├── Dockerfile
 ├── docker-compose.yml
 └── pom.xml
@@ -198,7 +198,7 @@ CREATE DATABASE quanlydancu;  "matKhau": "password"
 
 ```bash2. **Sử dụng token** trong header:
 
-psql -U postgres -d quanlydancu -f quanlydancu.sql```
+psql -U postgres -d quanlydancu -f db/schema.sql```
 
 ```Authorization: Bearer <your-jwt-token>
 
@@ -348,9 +348,9 @@ After running the SQL schema, these accounts are available:  -d '{
 
 ## 📊 Database Schema```
 
-src/main/java/com/example/QuanLyDanCu/
+src/main/java/com/example/quanlydancu/
 
-The database schema is defined in `quanlydancu.sql` with the following main tables:├── config/
+The database schema is defined in `db/schema.sql` with the following main tables:├── config/
 
 │   ├── OpenApiConfig.java          # Cấu hình Swagger
 
@@ -388,7 +388,7 @@ backend/│       ├── ThuPhiHoKhauResponseDto.java
 
 │   ├── main/├── entity/
 
-│   │   ├── java/com/example/QuanLyDanCu/│   ├── HoKhau.java
+│   │   ├── java/com/example/quanlydancu/│   ├── HoKhau.java
 
 │   │   │   ├── controller/      # REST controllers│   ├── TaiKhoan.java
 
@@ -416,7 +416,7 @@ backend/│       ├── ThuPhiHoKhauResponseDto.java
 
 ├── docs/                         # Documentation│   └── ThuPhiHoKhauService.java    # Mới
 
-├── quanlydancu.sql              # Database schema├── security/
+├── db/schema.sql              # Database schema├── security/
 
 ├── Dockerfile                    # Docker configuration│   ├── JwtFilter.java
 

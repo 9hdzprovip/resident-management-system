@@ -1,0 +1,52 @@
+// frontend/src/router/AppRouter.jsx
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import LoginPage from "../pages/login/LoginPage";
+import AdminLayout from "../layouts/AdminLayout";
+import ProtectedRoute from "./ProtectedRoute";
+import DashboardPage from "../pages/admin/dashboard/DashboardPage";
+import TaiKhoanPage from "../pages/admin/tai-khoan/TaiKhoanPage";
+import HoKhauPage from "../pages/admin/ho-khau/HoKhauPage";
+import NhanKhauPage from "../pages/admin/nhan-khau/NhanKhauPage";
+import BienDongPage from "../pages/admin/bien-dong/BienDongPage";
+import DotThuPhiPage from "../pages/admin/dot-thu-phi/DotThuPhiPage";
+import ThuPhiHoKhauPage from "../pages/admin/thu-phi-ho-khau/ThuPhiHoKhauPage";
+
+function AppRouter() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        {/* Trang login – logic redirect nếu đã đăng nhập sẽ xử lý bên trong LoginPage */}
+        <Route path="/login" element={<LoginPage />} />
+
+        {/* Khu vực /admin có bảo vệ */}
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute>
+              <AdminLayout />
+            </ProtectedRoute>
+          }
+        >
+          {/* Khi vào đúng /admin thì đẩy sang /admin/dashboard  */}
+          <Route index element={<Navigate to="dashboard" replace />} />
+
+          <Route path="dashboard" element={<DashboardPage />} />
+          <Route path="tai-khoan" element={<TaiKhoanPage />} />
+          <Route path="ho-khau" element={<HoKhauPage />} />
+          <Route path="nhan-khau" element={<NhanKhauPage />} />
+          <Route path="bien-dong" element={<BienDongPage />} />
+          <Route path="dot-thu-phi" element={<DotThuPhiPage />} />
+          <Route path="thu-phi-ho-khau" element={<ThuPhiHoKhauPage />} />
+        </Route>
+
+        {/* Root → /login */}
+        <Route path="/" element={<Navigate to="/login" replace />} />
+
+        {/* 404 → /login */}
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+export default AppRouter;
