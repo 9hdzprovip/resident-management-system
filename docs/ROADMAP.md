@@ -10,7 +10,7 @@ Hiện trạng: giai đoạn 0 đến 4A đã làm trên nhánh `feature/nang-ca
 | 2 | Khoản phải thu (công nợ) | Chưa có thứ để gắn mã thanh toán | Xong |
 | 3 | Thanh toán online: sandbox SePay hoặc VNPAY, IPN, đối soát | Mục tiêu chính | Xong, đã thử sandbox thật của SePay |
 | 4A | Cổng cư dân: người dân tự vào web nộp tiền | Dùng thẳng phần VNPAY của giai đoạn 3 | Xong, bỏ thử trên điện thoại thật |
-| 4B | Thông báo, báo cáo, nhập liệu | Dùng dữ liệu từ giai đoạn 2 và 3 | Chưa làm |
+| 4B | Thông báo, báo cáo, nhập liệu | Dùng dữ liệu từ giai đoạn 2 và 3 | Đang làm |
 | 5 | Mở rộng | Khi có nhu cầu thật | Chưa làm |
 
 Giai đoạn 0, 1, 2 là điều kiện bắt buộc của giai đoạn 3.
@@ -258,12 +258,12 @@ Trước đó `VNPAY_RETURN_URL` trỏ về `/admin/thanh-toan/ket-qua`, trang c
 
 **Xong khi:** từ một tài khoản mới cấp, đi hết đường đăng nhập, đổi mật khẩu, nộp tiền, thấy "Đã nộp" trên màn hình điện thoại, và cả bảy test trên đều xanh.
 
-**Để sau:** quên mật khẩu qua email, xem và báo sai thông tin nhân khẩu, đóng góp tự nguyện online, tải biên lai PDF.
+**Để sau:** quên mật khẩu qua email, xem và báo sai thông tin nhân khẩu, đóng góp tự nguyện online.
 
 ## Giai đoạn 4B: Giá trị khác cho người dùng
 
 - **Thông báo:** nhắc hạn và gửi biên nhận qua email trước, Zalo ZNS sau (cần đăng ký mẫu tin).
-- **Báo cáo:** xuất Excel danh sách hộ, công nợ, sổ thu; biên lai PDF.
+- **Báo cáo (đã xong):** xuất Excel danh sách hộ (trang Hộ khẩu), công nợ mọi đợt (trang Thu phí), sổ thu theo ngày nộp (trang Đối soát); biên lai PDF cho cán bộ và cư dân. Biên lai không phải hoá đơn điện tử.
 - **Nhập liệu:** import hộ khẩu, nhân khẩu từ Excel, có bước xem trước lỗi.
 - **Tách hộ, nhập hộ (đã xong):** nút "Tách, nhập" ở trang Hộ khẩu, `POST /api/ho-khau/{id}/tach` và `/nhap`. Còn hở: hộ cũ đã chốt khoản của đợt đang thu thì hộ mới (hoặc hộ nhận chưa có khoản) vẫn bị tính phí cho cùng những người đó, hiện chỉ nhắc kế toán kiểm tra.
 - **Nghiệp vụ còn thiếu:** tự hết hạn tạm trú, tạm vắng.
