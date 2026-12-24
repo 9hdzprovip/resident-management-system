@@ -9,7 +9,7 @@ Hiện trạng: giai đoạn 0 đến 3 đã làm trên nhánh `feature/nang-cap
 | 1 | Nền tảng: migration, test, CI, nâng phiên bản | Cần có trước khi làm thanh toán | Xong |
 | 2 | Khoản phải thu (công nợ) | Chưa có thứ để gắn mã thanh toán | Xong |
 | 3 | Thanh toán online: VNPAY sandbox, IPN, đối soát | Mục tiêu chính | Xong, còn thử sandbox thật |
-| 4A | Cổng cư dân: người dân tự vào web nộp tiền | Dùng thẳng phần VNPAY của giai đoạn 3 | **Đang làm**, xong bước 3/5 |
+| 4A | Cổng cư dân: người dân tự vào web nộp tiền | Dùng thẳng phần VNPAY của giai đoạn 3 | **Đang làm**, xong bước 4/5 |
 | 4B | Thông báo, báo cáo, nhập liệu | Dùng dữ liệu từ giai đoạn 2 và 3 | Chưa làm |
 | 5 | Mở rộng | Khi có nhu cầu thật | Chưa làm |
 
@@ -165,7 +165,7 @@ com.example.quanlydancu.payment
 
 ## Giai đoạn 4A: Cổng cư dân, người dân tự vào web nộp tiền
 
-**Đang làm.** Bước 1 đến 3 đã xong, làm tiếp từ bước 4.
+**Đang làm.** Bước 1 đến 4 đã xong, làm tiếp từ bước 5.
 
 **Kết quả mong muốn:** cư dân mở web trên điện thoại, đăng nhập, thấy các khoản hộ mình phải nộp, bấm "Nộp tiền", trả qua VNPAY rồi thấy khoản chuyển thành "Đã nộp". Kế toán không phải làm gì.
 
@@ -227,10 +227,12 @@ Trước đó `VNPAY_RETURN_URL` trỏ về `/admin/thanh-toan/ket-qua`, trang c
 
 ### Bước 4: Giao diện cư dân (frontend)
 
+**Đã xong**, đã đi hết luồng trên trình duyệt ở khổ điện thoại bằng chế độ giả lập.
+
 - Route `/cu-dan` bọc bằng `RequireRole roles={["CU_DAN"]}`, layout riêng không có menu trái, làm cho điện thoại trước.
 - Trang chính: tên hộ, tổng còn phải nộp, danh sách khoản chưa nộp có nút "Nộp tiền", bên dưới là lịch sử đã nộp. Hộ không nợ thì nói rõ "Hộ mình đã nộp đủ".
 - Trang đổi mật khẩu, bắt buộc ở lần đăng nhập đầu.
-- Đăng nhập: bỏ ô chọn vai trò, chuyển trang theo `role` backend trả về. Cư dân không cần biết mình thuộc vai trò nào. Hiện `LoginPage` luôn đưa về `/admin`, phải sửa cả hai chỗ (đã đăng nhập sẵn và vừa đăng nhập xong).
+- Đăng nhập: bỏ ô chọn vai trò, chuyển trang theo `role` backend trả về. Cư dân không cần biết mình thuộc vai trò nào. Đường dẫn theo vai trò nằm ở `src/utils/phien.js`.
 - Bọc `/admin` để `CU_DAN` gõ thẳng địa chỉ thì được đưa về `/cu-dan`.
 - Trang Hộ khẩu: ADMIN có nút "Cấp tài khoản", hiện mật khẩu tạm một lần kèm nút sao chép.
 - Tuân theo `DESIGN.md`, dùng lại `StatusBadge`, `HouseholdNumber`, `Modal`, `Field`.

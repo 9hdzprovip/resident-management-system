@@ -1,0 +1,108 @@
+.resident-home h1 {
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+.resident-home p {
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.resident-home h1 + p {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.resident-page-section,
+.resident-history {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.resident-due {
+  display: grid;
+  padding: 16px;
+  background: var(--wall);
+}
+
+.resident-due strong {
+  font-size: 2.25rem;
+  font-weight: 600;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.resident-bills,
+.resident-history {
+  list-style: none;
+}
+
+.resident-bills li,
+.resident-history li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  padding: 16px;
+}
+
+.resident-bills li + li,
+.resident-history li + li {
+  border-top: 1px solid var(--line);
+}
+
+.resident-bills h2 {
+  font-size: var(--text-md);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.resident-bills p,
+.resident-history .muted {
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+
+.resident-bills strong,
+.resident-history strong {
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.resident-bills strong {
+  font-size: var(--text-lg);
+}
+
+.resident-bills .btn {
+  grid-column: 1 / -1;
+  min-height: 48px;
+  margin-top: 10px;
+  font-size: 1rem;
+}
+
+.resident-history .badge {
+  justify-self: end;
+}
+
+.resident-history p {
+  grid-column: 1 / -1;
+  color: var(--wall-ink);
+}
+
+.resident-paid {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--shutter-tint);
+  color: var(--shutter-ink);
+  font-size: var(--text-lg);
+}
+
+.resident-paid strong {
+  font-weight: 600;
+}

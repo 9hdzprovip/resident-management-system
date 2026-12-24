@@ -44,3 +44,12 @@ export const deleteHoKhau = async (id) => {
   const response = await apiClient.delete(`/ho-khau/${id}`);
   return response.data;
 };
+
+/**
+ * Cấp tài khoản cư dân cho hộ, hoặc cấp lại mật khẩu tạm nếu đã có (ADMIN)
+ * POST /api/ho-khau/{id}/tai-khoan, trả về {tenDangNhap, matKhauTam}
+ */
+export const capTaiKhoanHo = async (id) => {
+  const response = await apiClient.post(`/ho-khau/${id}/tai-khoan`);
+  return response.data;
+};

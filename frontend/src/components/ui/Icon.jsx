@@ -22,6 +22,7 @@ const PATHS = {
   menu: "M4 7h16M4 12h16M4 17h16",
   logout: "M10 4H5v16h5M9 12h12M17 8l4 4-4 4",
   reconcile: "M9 11l3 3 8-9M20 12v8H4V4h11",
+  copy: "M9 9h11v12H9zM15 9V3H4v12h5",
   lock: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4",
 };
 

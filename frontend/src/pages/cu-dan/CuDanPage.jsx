@@ -1,0 +1,159 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { getHoCuaToi, getKhoanThuCuaToi, nopTien } from "../../api/cuDanApi";
+import EmptyState from "../../components/ui/EmptyState";
+import ErrorAlert from "../../components/ui/ErrorAlert";
+import HouseholdNumber from "../../components/ui/HouseholdNumber";
+import Icon from "../../components/ui/Icon";
+import StatusBadge from "../../components/ui/StatusBadge";
+import TableSkeleton from "../../components/ui/TableSkeleton";
+import { useFeedback } from "../../components/ui/feedbackContext";
+import { apiErrorMessage } from "../../utils/apiError";
+import { formatDate, formatMoney } from "../../utils/format";
+import { paymentOf } from "../../utils/labels";
+import { datPhaiDoiMatKhau } from "../../utils/phien";
+import "./CuDanPage.css";
+
+function CuDanPage() {
+  const navigate = useNavigate();
+  const { notify } = useFeedback();
+  const [ho, setHo] = useState(null);
+  const [khoanThu, setKhoanThu] = useState([]);
+  const [error, setError] = useState("");
+  const [dangNop, setDangNop] = useState(null);
+  const [lanTai, setLanTai] = useState(0);
+  const taiLai = () => setLanTai((lan) => lan + 1);
+
+  useEffect(() => {
+    let dung = false;
+    const tai = async () => {
+      try {
+        const [hoMoi, khoanMoi] = await Promise.all([getHoCuaToi(), getKhoanThuCuaToi()]);
+        if (dung) return;
+        setHo(hoMoi);
+        setKhoanThu(khoanMoi);
+        setError("");
+      } catch (err) {
+        if (dung) return;
+        // Quản trị viên vừa cấp lại mật khẩu tạm trong lúc phiên này còn mở
+        if (err.response?.status === 403) {
+          datPhaiDoiMatKhau(true);
+          navigate("/cu-dan/doi-mat-khau", { replace: true });
+          return;
+        }
+        setError(apiErrorMessage(err, "Không tải được dữ liệu. Vui lòng kiểm tra kết nối mạng."));
+      }
+    };
+    tai();
+    return () => {
+      dung = true;
+    };
+  }, [lanTai, navigate]);
+
+  // Bấm Quay lại từ trang VNPAY: trình duyệt có thể dựng lại trang cũ với nút còn bị khoá
+  useEffect(() => {
+    const khiHienLai = (e) => {
+      if (!e.persisted) return;
+      setDangNop(null);
+      taiLai();
+    };
+    window.addEventListener("pageshow", khiHienLai);
+    return () => window.removeEventListener("pageshow", khiHienLai);
+  }, []);
+
+  const handleNop = async (khoan) => {
+    setDangNop(khoan.id);
+    try {
+      const { url } = await nopTien(khoan.id);
+      window.location.assign(url);
+    } catch (err) {
+      notify(apiErrorMessage(err, "Không tạo được giao dịch. Vui lòng thử lại."), "error");
+      setDangNop(null);
+      taiLai();
+    }
+  };
+
+  if (!ho) {
+    return error ? <ErrorAlert message={error} onRetry={taiLai} /> : <TableSkeleton rows={5} />;
+  }
+
+  const chuaNop = khoanThu.filter((k) => k.trangThai === "CHUA_NOP" && k.soTien > 0);
+  const daNop = khoanThu.filter((k) => k.trangThai !== "CHUA_NOP");
+  const tongNo = chuaNop.reduce((tong, k) => tong + k.soTien, 0);
+
+  return (
+    <div className="page">
+      <header className="resident-home">
+        <h1>
+          Hộ <HouseholdNumber number={ho.soHoKhau} />
+        </h1>
+        <p>{ho.tenChuHo}</p>
+        <p>{ho.diaChi}</p>
+      </header>
+
+      <ErrorAlert message={error} onRetry={taiLai} />
+
+      {khoanThu.length === 0 ? (
+        <EmptyState icon="wallet" title="Chưa có khoản nào cần nộp">
+          <p>Khi có đợt thu mới, khoản của hộ mình sẽ hiện ở đây.</p>
+        </EmptyState>
+      ) : chuaNop.length === 0 ? (
+        <div className="resident-paid">
+          <Icon name="check" size={26} />
+          <strong>Hộ mình đã nộp đủ</strong>
+        </div>
+      ) : (
+        <section className="resident-page-section">
+          <div className="resident-due">
+            <span>Còn phải nộp</span>
+            <strong>{formatMoney(tongNo)}</strong>
+          </div>
+          <ul className="resident-bills">
+            {chuaNop.map((k) => (
+              <li key={k.id}>
+                <div>
+                  <h2>{k.tenDot}</h2>
+                  <p>
+                    {formatDate(k.ngayBatDau)} đến {formatDate(k.ngayKetThuc)}
+                  </p>
+                  <p>Tính cho {k.soNguoi} người</p>
+                </div>
+                <strong>{formatMoney(k.soTien)}</strong>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => handleNop(k)}
+                  disabled={dangNop !== null}
+                  aria-label={`Nộp tiền ${k.tenDot}`}
+                >
+                  {dangNop === k.id ? "Đang chuyển sang VNPAY..." : "Nộp tiền"}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {daNop.length > 0 && (
+        <section>
+          <h2 className="section-title">Đã nộp</h2>
+          <ul className="resident-history">
+            {daNop.map((k) => (
+              <li key={k.id}>
+                <span>{k.tenDot}</span>
+                <strong>{formatMoney(k.soTien)}</strong>
+                <span className="muted">Nộp ngày {formatDate(k.ngayNop)}</span>
+                <StatusBadge status={paymentOf(k.trangThai)} />
+                {k.trangThai === "NOP_THUA" && (
+                  <p>Khoản này bị nộp hai lần. Vui lòng liên hệ kế toán để nhận lại phần thừa.</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+export default CuDanPage;

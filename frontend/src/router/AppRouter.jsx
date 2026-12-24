@@ -2,6 +2,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import LoginPage from "../pages/login/LoginPage";
 import AdminLayout from "../layouts/AdminLayout";
+import CuDanLayout from "../layouts/CuDanLayout";
 import ProtectedRoute from "./ProtectedRoute";
 import ChuyenKetQuaThanhToan from "./ChuyenKetQuaThanhToan";
 import RequireRole from "../components/RequireRole";
@@ -14,6 +15,9 @@ import DotThuPhiPage from "../pages/admin/dot-thu-phi/DotThuPhiPage";
 import ThuPhiHoKhauPage from "../pages/admin/thu-phi-ho-khau/ThuPhiHoKhauPage";
 import DoiSoatPage from "../pages/admin/doi-soat/DoiSoatPage";
 import KetQuaThanhToanPage from "../pages/admin/thanh-toan/KetQuaThanhToanPage";
+import CuDanPage from "../pages/cu-dan/CuDanPage";
+import DoiMatKhauPage from "../pages/cu-dan/DoiMatKhauPage";
+import KetQuaNopTienPage from "../pages/cu-dan/KetQuaNopTienPage";
 
 function AppRouter() {
   return (
@@ -36,7 +40,7 @@ function AppRouter() {
         <Route
           path="/admin"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute khuVuc="/admin">
               <AdminLayout />
             </ProtectedRoute>
           }
@@ -61,6 +65,20 @@ function AppRouter() {
           <Route element={<RequireRole roles={["ADMIN"]} />}>
             <Route path="tai-khoan" element={<TaiKhoanPage />} />
           </Route>
+        </Route>
+
+        {/* Cổng cư dân */}
+        <Route
+          path="/cu-dan"
+          element={
+            <ProtectedRoute khuVuc="/cu-dan">
+              <CuDanLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<CuDanPage />} />
+          <Route path="doi-mat-khau" element={<DoiMatKhauPage />} />
+          <Route path="thanh-toan/ket-qua" element={<KetQuaNopTienPage />} />
         </Route>
 
         {/* Root → /login */}

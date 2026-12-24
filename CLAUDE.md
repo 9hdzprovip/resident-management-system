@@ -53,6 +53,8 @@ npm test           # Vitest; một file: npx vitest run src/utils/cccd.test.js
 
 **Cập nhật là partial update qua PUT:** trường `null` nghĩa là giữ nguyên, không có gì thay đổi thì trả 422. Do đó không thể xoá giá trị bằng cách gửi `null`.
 
+**Cổng cư dân** ở `/cu-dan` (`CuDanLayout`, `src/pages/cu-dan/`), làm cho điện thoại trước. `src/utils/phien.js` lo phiên đăng nhập và trang chủ theo vai trò; `ProtectedRoute khuVuc` đưa người vào nhầm khu vực về đúng trang. VNPAY luôn trả về `/thanh-toan/ket-qua`, trang này chuyển tiếp theo vai trò.
+
 **Frontend:** mỗi module có `src/api/<ten>Api.js` và `src/pages/admin/<ten>/`. Tên thư mục trang trùng với đường dẫn route, dạng kebab-case. Giao diện theo `DESIGN.md`: token ở `src/index.css`, class dùng chung ở `src/styles/ui.css`, component ở `src/components/ui/` (`DataTable`, `Modal`, `Field`, `HouseholdNumber`...); CSS của trang chỉ chứa bố cục riêng. Không dùng `alert()`/`confirm()` mà dùng `useFeedback()`; lỗi API hiển thị qua `apiErrorMessage` (`src/utils/apiError.js`). Đồng bộ tên chủ hộ giữa hộ khẩu và nhân khẩu, và việc tạo hộ kèm chủ hộ (có rollback), đang do `HoKhauPage`/`NhanKhauPage` làm bằng nhiều lời gọi API, không phải backend.
 
 URL backend đọc từ `VITE_API_BASE_URL`, CORS đọc từ `CORS_ALLOWED_ORIGINS`. `docker-compose.yml` chạy cả hệ thống sau nginx ở cổng 8088.

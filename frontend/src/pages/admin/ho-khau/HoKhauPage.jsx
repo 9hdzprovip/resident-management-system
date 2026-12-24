@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { getAllHoKhau, createHoKhau, updateHoKhau, deleteHoKhau } from "../../../api/hoKhauApi";
+import { getAllHoKhau, createHoKhau, updateHoKhau, deleteHoKhau, capTaiKhoanHo } from "../../../api/hoKhauApi";
 import { createNhanKhau, getAllNhanKhau, updateNhanKhau } from "../../../api/nhanKhauApi";
 import PersonFields from "../../../components/PersonFields";
 import DataTable from "../../../components/ui/DataTable";
@@ -15,6 +15,8 @@ import { useFeedback } from "../../../components/ui/feedbackContext";
 import { calculateAge, validateCccd } from "../../../utils/cccd";
 import { formatDate, formatNumber, normalizeText } from "../../../utils/format";
 import { apiErrorMessage } from "../../../utils/apiError";
+import CapTaiKhoanModal from "./CapTaiKhoanModal";
+import "./HoKhauPage.css";
 
 const EMPTY_FORM = { soHoKhau: "", tenChuHo: "", diaChi: "" };
 
@@ -44,6 +46,7 @@ function HoKhauPage() {
   const [validationErrors, setValidationErrors] = useState({});
   const [submitError, setSubmitError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [taiKhoanMoi, setTaiKhoanMoi] = useState(null);
   const role = localStorage.getItem("role");
   const canEdit = role === "ADMIN" || role === "TOTRUONG";
 
@@ -199,6 +202,22 @@ function HoKhauPage() {
     }
   };
 
+  const handleCapTaiKhoan = async (hk) => {
+    const accepted = await confirm({
+      title: `Cấp tài khoản cho hộ ${hk.soHoKhau}?`,
+      message: `${hk.tenChuHo} sẽ dùng tài khoản này để xem và nộp phí. Nếu hộ đã có tài khoản, mật khẩu đang dùng sẽ mất hiệu lực và được thay bằng mật khẩu tạm mới.`,
+      confirmLabel: "Cấp tài khoản",
+      cancelLabel: "Hủy",
+      danger: false,
+    });
+    if (!accepted) return;
+    try {
+      setTaiKhoanMoi(await capTaiKhoanHo(hk.id));
+    } catch (err) {
+      notify(apiErrorMessage(err), "error");
+    }
+  };
+
   const columns = [
     { header: "STT", className: "index", cell: (_, index) => index + 1 },
     { header: "Số hộ khẩu", cell: (hk) => <HouseholdNumber number={hk.soHoKhau} /> },
@@ -211,6 +230,11 @@ function HoKhauPage() {
       className: "actions",
       cell: (hk) => (
         <div className="row-actions">
+          {role === "ADMIN" && (
+            <button type="button" className="btn btn-quiet btn-sm" onClick={() => handleCapTaiKhoan(hk)}>
+              Cấp tài khoản
+            </button>
+          )}
           <button type="button" className="btn btn-quiet btn-sm" onClick={() => handleOpenModal(hk)}>
             Sửa
           </button>
@@ -284,6 +308,8 @@ function HoKhauPage() {
           />
         )
       )}
+
+      {taiKhoanMoi && <CapTaiKhoanModal taiKhoan={taiKhoanMoi} onClose={() => setTaiKhoanMoi(null)} />}
 
       {showModal && (
         <Modal

@@ -6,20 +6,15 @@ import ErrorAlert from "../../components/ui/ErrorAlert";
 import Field from "../../components/ui/Field";
 import Icon from "../../components/ui/Icon";
 import LogoMark from "../../components/ui/LogoMark";
-import Segmented from "../../components/ui/Segmented";
-import { ROLE_LABELS } from "../../utils/labels";
 import { apiErrorMessage } from "../../utils/apiError";
 import { luuPhien, trangSauDangNhap } from "../../utils/phien";
 import "./Login.css";
-
-const ROLE_OPTIONS = Object.entries(ROLE_LABELS).map(([value, label]) => ({ value, label }));
 
 function LoginPage() {
   const navigate = useNavigate();
   const { search } = useLocation();
 
   const [showPass, setShowPass] = useState(false);
-  const [role, setRole] = useState("ADMIN"); // vai trò user chọn trên UI
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -43,12 +38,6 @@ function LoginPage() {
       setLoading(true);
       const data = await loginApi(username, password);
 
-      // Vai trò không khớp thì KHÔNG lưu token, coi như đăng nhập không hợp lệ
-      if (data.role !== role) {
-        setError("Vui lòng chọn đúng vai trò.");
-        return;
-      }
-
       luuPhien(data);
       navigate(trangSauDangNhap(search, data.role), { replace: true });
     } catch (err) {
@@ -71,17 +60,12 @@ function LoginPage() {
       <form className="login-form" onSubmit={handleLogin} noValidate>
         <div>
           <h1>Đăng nhập</h1>
-          <p>Quản lý hộ khẩu, nhân khẩu và thu phí</p>
+          <p>Dành cho cư dân và ban quản lý</p>
         </div>
 
         <ErrorAlert message={error} />
 
-        <div className="field">
-          <span className="login-role">Vai trò</span>
-          <Segmented label="Vai trò" options={ROLE_OPTIONS} value={role} onChange={setRole} />
-        </div>
-
-        <Field label="Tên đăng nhập">
+        <Field label="Tên đăng nhập" hint="Cư dân dùng số hộ khẩu, ví dụ HK001">
           {(p) => (
             <input
               {...p}

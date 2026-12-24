@@ -6,7 +6,8 @@
 - Quản lý **đợt thu phí** (bắt buộc / tự nguyện)
 - Ghi nhận **thu phí hộ khẩu** theo từng đợt, bằng tiền mặt hoặc qua **VNPAY sandbox**
 - **Đối soát** giao dịch
-- Quản lý tài khoản, phân quyền theo vai trò (ADMIN / TỔ TRƯỞNG / KẾ TOÁN)
+- **Cổng cư dân**: người dân đăng nhập bằng số hộ khẩu, xem khoản phải nộp và trả qua VNPAY
+- Quản lý tài khoản, phân quyền theo vai trò (ADMIN / TỔ TRƯỞNG / KẾ TOÁN / CƯ DÂN)
 
 Backend viết bằng **Spring Boot**, frontend là **React + Vite**.  
 **Mặc định cả nhóm chạy project trên local (Java + Node + PostgreSQL).**  
@@ -110,7 +111,7 @@ cd frontend && npm test && npm run lint
 
 ## Phân quyền
 
-### Hệ thống dùng 3 vai trò:
+### Hệ thống dùng 4 vai trò:
 - ADMIN
 	- 	Full CRUD tất cả module
 	- 	Quản lý tài khoản
@@ -120,6 +121,9 @@ cd frontend && npm test && npm run lint
 - KETOAN
     - Chỉ được xem Hộ khẩu / Nhân khẩu
     - Full CRUD các module thu phí (Đợt thu phí, Thu phí hộ khẩu)
+- CU_DAN
+    - Chỉ xem và nộp các khoản của hộ mình, ở `/cu-dan`
+    - ADMIN cấp bằng nút "Cấp tài khoản" ở trang Hộ khẩu. Tên đăng nhập là số hộ khẩu, mật khẩu tạm phải đổi ở lần đầu
 
 ### Tài khoản đầu tiên
 Database mới không có dữ liệu mẫu. Đặt `ADMIN_PASSWORD` trong `backend/.env`, backend tự tạo tài khoản ADMIN khi khởi động nếu chưa có. Các tài khoản khác do ADMIN tạo trong trang Tài khoản.

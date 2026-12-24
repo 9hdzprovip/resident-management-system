@@ -4,6 +4,7 @@ export const ROLE_LABELS = {
   ADMIN: "Quản trị viên",
   TOTRUONG: "Tổ trưởng",
   KETOAN: "Kế toán",
+  CU_DAN: "Cư dân",
 };
 
 export const RESIDENCY = {
