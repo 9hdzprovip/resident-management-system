@@ -61,6 +61,8 @@ npm test           # Vitest; một file: npx vitest run src/utils/cccd.test.js
 
 **Xoá hộ khẩu và nhân khẩu là xoá mềm** (`ngay_xoa`). Truy vấn mới phải dùng các hàm `...NgayXoaIsNull` của repository; `findById`/`findAll` vẫn trả bản ghi đã xoá.
 
+**Phân trang:** `GET /api/bien-dong` trả `TrangDto` (`{duLieu, trang, kichThuoc, tongSo}`, `trang` từ 1). Các danh sách khác vẫn trả đủ vì frontend cần toàn bộ để đếm và lọc; `DataTable` tự chia trang.
+
 **Lỗi API:** ném `BadRequestException` (400), `NotFoundException` (404) hoặc `BusinessException` (422); `GlobalExceptionHandler` đổi thành `{status, message, errors}`. Frontend hiển thị `errors` nếu có, không thì `message`.
 
 **Cập nhật là partial update qua PUT:** trường `null` nghĩa là giữ nguyên, không có gì thay đổi thì trả 422. Do đó không thể xoá giá trị bằng cách gửi `null`.

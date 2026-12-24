@@ -28,7 +28,7 @@ Chữ trên nền màu nhạt dùng `--wall-ink`, `--shutter-ink`, `--brick-deep
 
 ## Thành phần
 
-- **Bảng:** `DataTable`. Từ 720px trở xuống, mỗi dòng tự xếp thành khối có nhãn cột.
+- **Bảng:** `DataTable`. Từ 720px trở xuống, mỗi dòng tự xếp thành khối có nhãn cột. Tự chia 20 dòng một trang; danh sách có tìm kiếm hay bộ lọc thì truyền `resetKey` để về trang 1.
 - **Hộp thoại:** `Modal` trên `<dialog>`. Form nằm giữa màn hình; hồ sơ nhân khẩu là ngăn kéo bên phải (`variant="drawer"`). Bấm ra ngoài chỉ đóng hộp thoại không có dữ liệu đang nhập.
 - **Ô nhập:** `Field` lo nhãn, gợi ý, lỗi và thuộc tính trợ năng.
 - **Phản hồi:** `useFeedback()` cho thông báo và hỏi lại. Lỗi của form hiện ngay trong form. Câu hỏi xóa phải nói rõ thứ gì sẽ mất.
