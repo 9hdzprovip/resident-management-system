@@ -195,7 +195,7 @@ public class NhanKhauService {
             String newVal = dto.getCmndCccd();
             existing.setCmndCccd(newVal);
             changed = true;
-            addChangeLog(pendingLogs, "CMND/CCCD", oldVal, newVal);
+            addChangeLog(pendingLogs, "CMND/CCCD", Cccd.che(oldVal), Cccd.che(newVal));
         }
         if (dto.getNgayCap() != null && !Objects.equals(existing.getNgayCap(), dto.getNgayCap())) {
             LocalDate oldVal = existing.getNgayCap();
