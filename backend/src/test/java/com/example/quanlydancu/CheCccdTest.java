@@ -3,12 +3,14 @@ package com.example.quanlydancu;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpMethod;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -57,6 +59,15 @@ class CheCccdTest extends IntegrationTest {
         assertThat(xem("ADMIN", "/api/bien-dong"))
                 .contains("Cập nhật CMND/CCCD: '" + DA_CHE + "' → '*********888'")
                 .doesNotContain(SO).doesNotContain("001090999888");
+    }
+
+    @Test
+    void loiTrungCuaDatabaseKhongKemSoCccd() throws Exception {
+        long khac = taoNguoi(ho);
+        assertThatThrownBy(() -> jdbc.update("UPDATE nhan_khau SET cmnd_cccd = ? WHERE id = ?", SO, khac))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("uq_nhan_khau_cccd")
+                .hasMessageNotContaining(SO);
     }
 
     @Test
