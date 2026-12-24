@@ -1,19 +1,15 @@
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
+import { duongDanDangNhap } from "../utils/phien";
 
-/**
- * Component bảo vệ route - chỉ cho phép truy cập khi đã đăng nhập
- */
+/** Chưa đăng nhập thì chuyển sang trang đăng nhập. */
 function ProtectedRoute({ children }) {
-  const token = localStorage.getItem("token");
-  const role = localStorage.getItem("role");
+  const location = useLocation();
 
-  if (!token || !role) {
-    return <Navigate to="/login" replace />;
+  if (!localStorage.getItem("token") || !localStorage.getItem("role")) {
+    return <Navigate to={duongDanDangNhap(location)} replace />;
   }
 
   return children;
 }
 
 export default ProtectedRoute;
-
-

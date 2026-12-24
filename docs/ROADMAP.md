@@ -9,7 +9,7 @@ Hiện trạng: giai đoạn 0 đến 3 đã làm trên nhánh `feature/nang-cap
 | 1 | Nền tảng: migration, test, CI, nâng phiên bản | Cần có trước khi làm thanh toán | Xong |
 | 2 | Khoản phải thu (công nợ) | Chưa có thứ để gắn mã thanh toán | Xong |
 | 3 | Thanh toán online: VNPAY sandbox, IPN, đối soát | Mục tiêu chính | Xong, còn thử sandbox thật |
-| 4A | Cổng cư dân: người dân tự vào web nộp tiền | Dùng thẳng phần VNPAY của giai đoạn 3 | **Đang làm**, xong bước 2/5 |
+| 4A | Cổng cư dân: người dân tự vào web nộp tiền | Dùng thẳng phần VNPAY của giai đoạn 3 | **Đang làm**, xong bước 3/5 |
 | 4B | Thông báo, báo cáo, nhập liệu | Dùng dữ liệu từ giai đoạn 2 và 3 | Chưa làm |
 | 5 | Mở rộng | Khi có nhu cầu thật | Chưa làm |
 
@@ -80,7 +80,7 @@ Chưa đăng ký sandbox thì đặt `VNPAY_GIA_LAP=true` trong `backend/.env`: 
    VNPAY_TMN_CODE=
    VNPAY_HASH_SECRET=
    VNPAY_PAY_URL=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
-   VNPAY_RETURN_URL=http://localhost:5173/admin/thanh-toan/ket-qua
+   VNPAY_RETURN_URL=http://localhost:5173/thanh-toan/ket-qua
    ```
    Tên miền `vnpaytest.vn` là của VNPAY (trang đăng ký chính thức chuyển sang đó), nên URL thanh toán có thể khác mẫu trên. **Lấy URL đúng như trong email đăng ký.**
 3. Mở tunnel HTTPS (ngrok hoặc cloudflared) vào cổng 8080 và khai báo URL IPN với VNPAY. Không có tunnel thì vẫn thử được bằng cách hỏi trạng thái qua `querydr`.
@@ -165,7 +165,7 @@ com.example.quanlydancu.payment
 
 ## Giai đoạn 4A: Cổng cư dân, người dân tự vào web nộp tiền
 
-**Đang làm.** Bước 1 và 2 đã xong, làm tiếp từ bước 3.
+**Đang làm.** Bước 1 đến 3 đã xong, làm tiếp từ bước 4.
 
 **Kết quả mong muốn:** cư dân mở web trên điện thoại, đăng nhập, thấy các khoản hộ mình phải nộp, bấm "Nộp tiền", trả qua VNPAY rồi thấy khoản chuyển thành "Đã nộp". Kế toán không phải làm gì.
 
@@ -217,7 +217,9 @@ Tất cả dùng `@PreAuthorize("hasAuthority('CU_DAN')")` và đặt trong mộ
 
 ### Bước 3: Trang kết quả dùng chung
 
-`VNPAY_RETURN_URL` đang trỏ về `/admin/thanh-toan/ket-qua`, trang chỉ cho ADMIN và KETOAN. Để nguyên thì cư dân trả tiền xong sẽ gặp "Không có quyền".
+**Đã xong.** Máy nào có `backend/.env` từ trước thì phải sửa tay `VNPAY_RETURN_URL` thành `/thanh-toan/ket-qua`.
+
+Trước đó `VNPAY_RETURN_URL` trỏ về `/admin/thanh-toan/ket-qua`, trang chỉ cho ADMIN và KETOAN, nên cư dân trả tiền xong sẽ gặp "Không có quyền".
 
 - Thêm route `/thanh-toan/ket-qua`, chuyển tiếp theo vai trò sang trang của cán bộ hoặc của cư dân và **giữ nguyên query string**. Hết phiên thì cho đăng nhập lại rồi quay về đúng chỗ.
 - Tách phần hiển thị của `KetQuaThanhToanPage` thành component dùng chung, nhận hàm kiểm tra giao dịch và đường dẫn quay về.

@@ -160,7 +160,7 @@ function ThuPhiHoKhauPage() {
     }
   };
 
-  /** Chuyển sang trang VNPAY; trả xong trình duyệt quay về /admin/thanh-toan/ket-qua. */
+  /** Chuyển sang trang VNPAY; trả xong trình duyệt quay về /thanh-toan/ket-qua. */
   const handlePayVnpay = async (item) => {
     try {
       setIsSubmitting(true);

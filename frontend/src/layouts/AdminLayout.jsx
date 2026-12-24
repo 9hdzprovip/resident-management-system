@@ -3,6 +3,7 @@ import { NavLink, Outlet } from "react-router-dom";
 import Icon from "../components/ui/Icon";
 import LogoMark from "../components/ui/LogoMark";
 import { ROLE_LABELS } from "../utils/labels";
+import { xoaPhien } from "../utils/phien";
 import "./AdminLayout.css";
 
 const NAV_GROUPS = [
@@ -39,9 +40,7 @@ function AdminLayout() {
   })).filter((group) => group.items.length > 0);
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("username");
-    localStorage.removeItem("role");
+    xoaPhien();
     // Tải lại hẳn trang để xoá mọi dữ liệu còn trong bộ nhớ
     window.location.href = "/login";
   };

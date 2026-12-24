@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import LoginPage from "../pages/login/LoginPage";
 import AdminLayout from "../layouts/AdminLayout";
 import ProtectedRoute from "./ProtectedRoute";
+import ChuyenKetQuaThanhToan from "./ChuyenKetQuaThanhToan";
 import RequireRole from "../components/RequireRole";
 import DashboardPage from "../pages/admin/dashboard/DashboardPage";
 import TaiKhoanPage from "../pages/admin/tai-khoan/TaiKhoanPage";
@@ -20,6 +21,16 @@ function AppRouter() {
       <Routes>
         {/* Trang login – logic redirect nếu đã đăng nhập sẽ xử lý bên trong LoginPage */}
         <Route path="/login" element={<LoginPage />} />
+
+        {/* VNPAY_RETURN_URL trỏ về đây, dùng chung cho mọi vai trò */}
+        <Route
+          path="/thanh-toan/ket-qua"
+          element={
+            <ProtectedRoute>
+              <ChuyenKetQuaThanhToan />
+            </ProtectedRoute>
+          }
+        />
 
         {/* Khu vực /admin có bảo vệ */}
         <Route

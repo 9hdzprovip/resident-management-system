@@ -1,4 +1,5 @@
 import axios from "axios";
+import { duongDanDangNhap, xoaPhien } from "../utils/phien";
 
 // Tạo axios instance với baseURL trỏ đến backend Spring Boot
 const api = axios.create({
@@ -31,13 +32,11 @@ api.interceptors.response.use(
     // Nếu lỗi 401 (Unauthorized) → token hết hạn hoặc không hợp lệ
     if (error.response && error.response.status === 401) {
       // Xóa thông tin đăng nhập
-      localStorage.removeItem("token");
-      localStorage.removeItem("username");
-      localStorage.removeItem("role");
+      xoaPhien();
       
       // Redirect về trang login (chỉ khi không phải đang ở trang login)
       if (window.location.pathname !== "/login" && window.location.pathname !== "/") {
-        window.location.href = "/login";
+        window.location.href = duongDanDangNhap(window.location);
       }
     }
     

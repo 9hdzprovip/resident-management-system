@@ -1,6 +1,6 @@
 // frontend/src/pages/login/LoginPage.jsx
 import { useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { loginApi } from "../../api/authApi";
 import ErrorAlert from "../../components/ui/ErrorAlert";
 import Field from "../../components/ui/Field";
@@ -9,12 +9,14 @@ import LogoMark from "../../components/ui/LogoMark";
 import Segmented from "../../components/ui/Segmented";
 import { ROLE_LABELS } from "../../utils/labels";
 import { apiErrorMessage } from "../../utils/apiError";
+import { luuPhien, trangSauDangNhap } from "../../utils/phien";
 import "./Login.css";
 
 const ROLE_OPTIONS = Object.entries(ROLE_LABELS).map(([value, label]) => ({ value, label }));
 
 function LoginPage() {
   const navigate = useNavigate();
+  const { search } = useLocation();
 
   const [showPass, setShowPass] = useState(false);
   const [role, setRole] = useState("ADMIN"); // vai trò user chọn trên UI
@@ -25,7 +27,7 @@ function LoginPage() {
 
   // Nếu đã đăng nhập rồi thì không cho ở lại /login nữa
   if (localStorage.getItem("token") && localStorage.getItem("role")) {
-    return <Navigate to="/admin" replace />;
+    return <Navigate to={trangSauDangNhap(search, localStorage.getItem("role"))} replace />;
   }
 
   const handleLogin = async (e) => {
@@ -47,10 +49,8 @@ function LoginPage() {
         return;
       }
 
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("username", data.username);
-      localStorage.setItem("role", data.role);
-      navigate("/admin", { replace: true });
+      luuPhien(data);
+      navigate(trangSauDangNhap(search, data.role), { replace: true });
     } catch (err) {
       console.error(err);
       setError(apiErrorMessage(err, "Không kết nối được máy chủ. Vui lòng thử lại."));

@@ -152,7 +152,7 @@ class ThanhToanVnpayTest extends IntegrationTest {
         mvc.perform(mo(URI.create(url))).andExpect(status().isOk()).andExpect(content().string(containsString("6,000 đ")));
         URI chon = URI.create(url.replace("/api/gia-lap-vnpay?", "/api/gia-lap-vnpay/ket-qua?ma=00&"));
         String ve = mvc.perform(mo(chon)).andExpect(status().isFound()).andReturn().getResponse().getRedirectedUrl();
-        assertThat(UriComponentsBuilder.fromUriString(ve).build().getPath()).isEqualTo("/admin/thanh-toan/ket-qua");
+        assertThat(UriComponentsBuilder.fromUriString(ve).build().getPath()).isEqualTo("/thanh-toan/ket-qua");
         assertThat(trangThaiKhoan()).isEqualTo("DA_NOP");
     }
 
