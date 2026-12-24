@@ -478,7 +478,7 @@ public class NhanKhauService {
      * - If age < 14: all CCCD fields must be null/empty
      * - If age >= 14: all CCCD fields required, ngayCap must be >= ngaySinh + 14 years and <= today
      */
-    private void validateCccdByAge(LocalDate ngaySinh, String cmndCccd, LocalDate ngayCap, String noiCap) {
+    public static void validateCccdByAge(LocalDate ngaySinh, String cmndCccd, LocalDate ngayCap, String noiCap) {
         if (ngaySinh == null) {
             throw new BadRequestException("Ngày sinh không được để trống");
         }
