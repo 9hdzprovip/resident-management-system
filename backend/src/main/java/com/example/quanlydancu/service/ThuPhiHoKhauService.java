@@ -3,14 +3,20 @@ package com.example.quanlydancu.service;
 import com.example.quanlydancu.dto.request.ThuPhiHoKhauRequestDto;
 import com.example.quanlydancu.dto.response.ThuPhiHoKhauResponseDto;
 import com.example.quanlydancu.entity.DotThuPhi;
+import com.example.quanlydancu.entity.GiaoDichThanhToan;
 import com.example.quanlydancu.entity.HoKhau;
 import com.example.quanlydancu.entity.TaiKhoan;
 import com.example.quanlydancu.entity.ThuPhiHoKhau;
+import com.example.quanlydancu.enums.KenhThanhToan;
 import com.example.quanlydancu.enums.LoaiThuPhi;
+import com.example.quanlydancu.enums.TrangThaiGiaoDich;
 import com.example.quanlydancu.enums.TrangThaiThuPhi;
 import com.example.quanlydancu.exception.BadRequestException;
+import com.example.quanlydancu.exception.BusinessException;
 import com.example.quanlydancu.exception.NotFoundException;
+import com.example.quanlydancu.payment.GhiNhanThanhToanService;
 import com.example.quanlydancu.repository.DotThuPhiRepository;
+import com.example.quanlydancu.repository.GiaoDichThanhToanRepository;
 import com.example.quanlydancu.repository.HoKhauRepository;
 import com.example.quanlydancu.repository.NhanKhauRepository;
 import com.example.quanlydancu.repository.TaiKhoanRepository;
@@ -31,28 +37,19 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Service quản lý thu phí hộ khẩu - SIMPLIFIED VERSION (2025)
- * 
- * <h2>Quy tắc mới:</h2>
+ * Khoản phải thu của từng hộ trong từng đợt.
+ *
  * <ul>
- *   <li><b>Một bản ghi duy nhất</b> cho mỗi hộ khẩu + đợt thu phí</li>
- *   <li><b>Thanh toán toàn bộ</b> một lần (không hỗ trợ thanh toán từng phần)</li>
- *   <li><b>Tính tháng động</b> từ ngayBatDau/ngayKetThuc của đợt thu phí</li>
- *   <li><b>Công thức bắt buộc:</b> tongPhi = soNguoi × dinhMuc × sốTháng (bao gồm cả hai đầu mút)</li>
- *   <li><b>Phi tự nguyện:</b> tongPhi được lấy trực tiếp từ yêu cầu người dùng</li>
- *   <li><b>Lưu trữ:</b> bảng `thu_phi_ho_khau` chỉ lưu trạng thái `DA_NOP`; `CHUA_NOP` chỉ dùng khi hiển thị tổng quan</li>
+ *   <li>BAT_BUOC: soNguoi × dinhMuc × soThang (tính cả tháng đầu và tháng cuối), làm tròn về đồng.</li>
+ *   <li>Số tiền được chốt khi phát hành đợt hoặc khi thu, nhân khẩu đổi sau đó không làm đổi khoản đã chốt.
+ *       Muốn tính lại thì huỷ khoản rồi phát hành lại.</li>
+ *   <li>TU_NGUYEN: số tiền do người nộp quyết định, chỉ có khoản khi đã nộp.</li>
  * </ul>
- * 
- * <h3>Trạng thái:</h3>
- * <ul>
- *   <li><b>BAT_BUOC:</b> DA_NOP (đã nộp đủ một lần), CHUA_NOP (ngầm hiểu khi chưa có bản ghi)</li>
- *   <li><b>TU_NGUYEN:</b> chỉ tạo bản ghi khi người dân đóng góp</li>
- * </ul>
- * 
- * @author Refactored November 2025
  */
 @Service
 @RequiredArgsConstructor
@@ -64,6 +61,8 @@ public class ThuPhiHoKhauService {
     private final DotThuPhiRepository dotThuPhiRepo;
     private final TaiKhoanRepository taiKhoanRepo;
     private final NhanKhauRepository nhanKhauRepo;
+    private final GiaoDichThanhToanRepository giaoDichRepo;
+    private final GhiNhanThanhToanService ghiNhanThanhToan;
 
     // ========================================
     // PUBLIC API METHODS
@@ -73,7 +72,7 @@ public class ThuPhiHoKhauService {
      * Lấy tất cả bản ghi thu phí, sắp xếp ổn định theo soHoKhau
      */
     public List<ThuPhiHoKhauResponseDto> getAll() {
-        return repo.findAll().stream()
+        return repo.findByTrangThaiNot(TrangThaiThuPhi.DA_HUY).stream()
                 .sorted((t1, t2) -> {
                     String so1 = t1.getHoKhau().getSoHoKhau();
                     String so2 = t2.getHoKhau().getSoHoKhau();
@@ -89,7 +88,7 @@ public class ThuPhiHoKhauService {
      * Lấy tất cả bản ghi thu phí của một hộ khẩu
      */
     public List<ThuPhiHoKhauResponseDto> findByHoKhauId(Long hoKhauId) {
-        return repo.findByHoKhauId(hoKhauId).stream()
+        return repo.findByHoKhauIdAndTrangThaiNot(hoKhauId, TrangThaiThuPhi.DA_HUY).stream()
                 .map(this::toResponseDto)
                 .collect(Collectors.toList());
     }
@@ -98,7 +97,7 @@ public class ThuPhiHoKhauService {
      * Lấy tất cả bản ghi thu phí của một đợt thu phí
      */
     public List<ThuPhiHoKhauResponseDto> findByDotThuPhiId(Long dotThuPhiId) {
-        return repo.findByDotThuPhiId(dotThuPhiId).stream()
+        return repo.findByDotThuPhiIdAndTrangThaiNot(dotThuPhiId, TrangThaiThuPhi.DA_HUY).stream()
                 .map(this::toResponseDto)
                 .collect(Collectors.toList());
     }
@@ -119,11 +118,9 @@ public class ThuPhiHoKhauService {
 
     private Map<String, Object> buildMandatoryOverview(DotThuPhi dotThuPhi) {
         long soThang = calculateMonths(dotThuPhi.getNgayBatDau(), dotThuPhi.getNgayKetThuc());
-        LocalDate today = LocalDate.now();
-        LocalDate end = dotThuPhi.getNgayKetThuc();
-        LocalDate refDate = end != null && today.isAfter(end) ? end : today;
+        LocalDate refDate = ngayTinhSoNguoi(dotThuPhi);
 
-        Map<Long, ThuPhiHoKhau> recordsByHousehold = repo.findByDotThuPhiId(dotThuPhi.getId()).stream()
+        Map<Long, ThuPhiHoKhau> recordsByHousehold = repo.findByDotThuPhiIdAndTrangThaiNot(dotThuPhi.getId(), TrangThaiThuPhi.DA_HUY).stream()
                 .collect(Collectors.toMap(
                         record -> record.getHoKhau().getId(),
                         record -> record,
@@ -133,19 +130,17 @@ public class ThuPhiHoKhauService {
 
         List<HoKhau> households = new ArrayList<>(hoKhauRepo.findByNgayXoaIsNullOrderByIdAsc());
         // Hộ đã xoá nhưng từng nộp vẫn phải có mặt, nếu không tổng tiền sẽ thiếu
-        recordsByHousehold.values().stream().map(ThuPhiHoKhau::getHoKhau)
+        recordsByHousehold.values().stream().filter(t -> t.getTrangThai().daThu()).map(ThuPhiHoKhau::getHoKhau)
                 .filter(hk -> hk.getNgayXoa() != null).forEach(households::add);
         households.sort(Comparator.comparing(
             HoKhau::getSoHoKhau,
             Comparator.nullsLast(String::compareTo)));
         List<ThuPhiHoKhauResponseDto> rows = new ArrayList<>();
 
-        Map<Long, Long> soNguoiTheoHo = nhanKhauRepo.countActiveMembersByHoKhau(refDate).stream()
-                .filter(r -> r.getHoKhauId() != null)
-                .collect(Collectors.toMap(NhanKhauRepository.SoNguoiTheoHo::getHoKhauId, NhanKhauRepository.SoNguoiTheoHo::getSoNguoi));
+        Map<Long, Long> soNguoiTheoHo = demNguoiTheoHo(refDate);
 
         int totalHouseholds = households.size();
-        int paidHouseholds = recordsByHousehold.size();
+        int paidHouseholds = 0;
         BigDecimal tongDuKien = BigDecimal.ZERO;
         BigDecimal tongDaThu = BigDecimal.ZERO;
 
@@ -157,7 +152,10 @@ public class ThuPhiHoKhauService {
                 BigDecimal paidAmount = existing.getTongPhi() == null ? BigDecimal.ZERO : existing.getTongPhi();
 
                 tongDuKien = tongDuKien.add(paidAmount);
-                tongDaThu = tongDaThu.add(paidAmount);
+                if (existing.getTrangThai().daThu()) {
+                    paidHouseholds++;
+                    tongDaThu = tongDaThu.add(paidAmount);
+                }
 
                 rows.add(dto);
                 continue;
@@ -204,7 +202,7 @@ public class ThuPhiHoKhauService {
     }
 
     private Map<String, Object> buildVoluntaryOverview(DotThuPhi dotThuPhi) {
-        List<ThuPhiHoKhauResponseDto> households = repo.findByDotThuPhiId(dotThuPhi.getId()).stream()
+        List<ThuPhiHoKhauResponseDto> households = repo.findByDotThuPhiIdAndTrangThaiNot(dotThuPhi.getId(), TrangThaiThuPhi.DA_HUY).stream()
             .sorted(Comparator.comparing(
                 (ThuPhiHoKhau record) -> {
                     HoKhau hoKhau = record.getHoKhau();
@@ -253,14 +251,13 @@ public class ThuPhiHoKhauService {
             return result;
         }
 
-        LocalDate today = LocalDate.now();
-        LocalDate end = dotThuPhi.getNgayKetThuc();
-        LocalDate refDate = end != null && today.isAfter(end) ? end : today;
+        LocalDate refDate = ngayTinhSoNguoi(dotThuPhi);
 
-        int memberCount = countEligibleMembers(hoKhauId, refDate);
         BigDecimal dinhMuc = dotThuPhi.getDinhMuc();
         long soThang = calculateMonths(dotThuPhi.getNgayBatDau(), dotThuPhi.getNgayKetThuc());
-        BigDecimal totalFee = calculateMandatoryAmount(memberCount, dinhMuc, soThang);
+        ThuPhiHoKhau daChot = timKhoan(hoKhauId, dotThuPhiId).orElse(null);
+        int memberCount = daChot != null ? daChot.getSoNguoi() : countEligibleMembers(hoKhauId, refDate);
+        BigDecimal totalFee = daChot != null ? daChot.getTongPhi() : calculateMandatoryAmount(memberCount, dinhMuc, soThang);
 
         result.put("memberCount", memberCount);
         result.put("soThang", soThang);
@@ -295,133 +292,102 @@ public class ThuPhiHoKhauService {
             throw new BadRequestException("Không được gửi trường 'tongPhi' cho đợt thu bắt buộc!");
         }
         
-        // CRITICAL: Check if a record already exists (enforce one record per household + period)
-        List<ThuPhiHoKhau> existingRecords = repo.findByHoKhauIdAndDotThuPhiId(
-                dto.getHoKhauId(), dto.getDotThuPhiId());
-        
-        if (!existingRecords.isEmpty()) {
+        ThuPhiHoKhau khoan = timKhoan(dto.getHoKhauId(), dto.getDotThuPhiId()).orElse(null);
+        if (khoan != null && khoan.getTrangThai() != TrangThaiThuPhi.CHUA_NOP) {
             throw new BadRequestException(String.format(
                     "Đã tồn tại bản ghi thu phí cho hộ khẩu '%s' trong đợt '%s'. " +
                     "Mỗi hộ khẩu chỉ được có một bản ghi cho mỗi đợt thu phí.",
                     hoKhau.getSoHoKhau(), dotThuPhi.getTenDot()));
         }
-        
+
         // Validate payment date falls within a period
         validatePaymentDate(dto.getNgayThu(), dotThuPhi);
         
         // Get current user
         TaiKhoan currentUser = getCurrentUser(auth);
         
-        // Calculate fee components
-        int soNguoi;
-        long soThang = dotThuPhi.getLoai() == LoaiThuPhi.BAT_BUOC
-            ? calculateMonths(dotThuPhi.getNgayBatDau(), dotThuPhi.getNgayKetThuc())
-            : 0L;
-        BigDecimal tongPhi;
-        TrangThaiThuPhi trangThai = TrangThaiThuPhi.DA_NOP;
-
-        if (dotThuPhi.getLoai() == LoaiThuPhi.TU_NGUYEN) {
-            soNguoi = 0;
-            tongPhi = normalizeVoluntaryAmount(dto.getTongPhi());
-        } else {
-            LocalDate ngayThu = dto.getNgayThu();
-            LocalDate end = dotThuPhi.getNgayKetThuc();
-            LocalDate refDate = end != null && ngayThu.isAfter(end) ? end : ngayThu;
-            soNguoi = countEligibleMembers(dto.getHoKhauId(), refDate);
-            tongPhi = calculateMandatoryAmount(soNguoi, dotThuPhi.getDinhMuc(), soThang);
+        if (khoan == null) {
+            khoan = dotThuPhi.getLoai() == LoaiThuPhi.TU_NGUYEN
+                    ? taoKhoan(hoKhau, dotThuPhi, 0, normalizeVoluntaryAmount(dto.getTongPhi()))
+                    : taoKhoanBatBuoc(hoKhau, dotThuPhi, countEligibleMembers(hoKhau.getId(), dto.getNgayThu()));
         }
-        
-        // Create entity
-        ThuPhiHoKhau entity = ThuPhiHoKhau.builder()
-                .hoKhau(hoKhau)
-                .dotThuPhi(dotThuPhi)
-                .soNguoi(soNguoi)
-                .tongPhi(tongPhi)
-                .trangThai(trangThai)
-                .ngayThu(dto.getNgayThu())
-                .ghiChu(dto.getGhiChu())
-                .build();
-        
-        ThuPhiHoKhau saved = repo.save(entity);
-        
-        log.info("Created fee record id={} hoKhau={} dotThuPhi={}", 
-             saved.getId(), hoKhau.getId(), dotThuPhi.getId());
-        
-        return toResponseDto(saved);
+        khoan.setGhiChu(dto.getGhiChu());
+        ghiNhanThanhToan.thuTienMat(khoan, dto.getNgayThu(), currentUser.getTenDangNhap());
+
+        log.info("Thu tiền mặt khoản id={} hoKhau={} dotThuPhi={}", khoan.getId(), hoKhau.getId(), dotThuPhi.getId());
+        return toResponseDto(khoan);
     }
 
     /**
-     * Xóa bản ghi thu phí
+     * Phát hành đợt thu: chốt số tiền cho mọi hộ chưa có khoản. Gọi lại nhiều lần vẫn an toàn.
+     *
+     * @return số khoản vừa tạo
      */
+    @Transactional
+    public int phatHanh(Long dotThuPhiId) {
+        DotThuPhi dot = dotThuPhiRepo.findById(dotThuPhiId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy đợt thu phí với ID = " + dotThuPhiId));
+        if (dot.getLoai() != LoaiThuPhi.BAT_BUOC) {
+            throw new BusinessException("Chỉ phát hành được đợt thu bắt buộc");
+        }
+        Set<Long> daCoKhoan = repo.findByDotThuPhiIdAndTrangThaiNot(dotThuPhiId, TrangThaiThuPhi.DA_HUY).stream()
+                .map(t -> t.getHoKhau().getId()).collect(Collectors.toSet());
+        Map<Long, Long> soNguoiTheoHo = demNguoiTheoHo(ngayTinhSoNguoi(dot));
+
+        int daTao = 0;
+        for (HoKhau ho : hoKhauRepo.findByNgayXoaIsNullOrderByIdAsc()) {
+            int soNguoi = soNguoiTheoHo.getOrDefault(ho.getId(), 0L).intValue();
+            if (soNguoi > 0 && !daCoKhoan.contains(ho.getId())) {
+                taoKhoanBatBuoc(ho, dot, soNguoi);
+                daTao++;
+            }
+        }
+        return daTao;
+    }
+
+    /** Lấy khoản bắt buộc của hộ trong đợt, chưa có thì chốt số tiền và tạo mới. */
+    @Transactional
+    public ThuPhiHoKhau layHoacTaoKhoanBatBuoc(Long hoKhauId, Long dotThuPhiId) {
+        return timKhoan(hoKhauId, dotThuPhiId).orElseGet(() -> {
+            HoKhau ho = hoKhauRepo.findByIdAndNgayXoaIsNull(hoKhauId)
+                    .orElseThrow(() -> new NotFoundException("Không tìm thấy hộ khẩu với ID = " + hoKhauId));
+            DotThuPhi dot = dotThuPhiRepo.findById(dotThuPhiId)
+                    .orElseThrow(() -> new NotFoundException("Không tìm thấy đợt thu phí với ID = " + dotThuPhiId));
+            if (dot.getLoai() != LoaiThuPhi.BAT_BUOC) {
+                throw new BusinessException("Thanh toán online chỉ áp dụng cho đợt thu bắt buộc");
+            }
+            return taoKhoanBatBuoc(ho, dot, countEligibleMembers(hoKhauId, ngayTinhSoNguoi(dot)));
+        });
+    }
+
+    /** Huỷ khoản thu ghi nhầm. Bản ghi và giao dịch tiền mặt được giữ lại ở trạng thái DA_HUY. */
     @Transactional
     public void delete(Long id, Authentication auth) {
-        if (!repo.existsById(id)) {
-            throw new NotFoundException("Không tìm thấy bản ghi thu phí với ID = " + id);
+        ThuPhiHoKhau khoan = repo.khoaTheoId(id)
+                .filter(t -> t.getTrangThai() != TrangThaiThuPhi.DA_HUY)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy bản ghi thu phí với ID = " + id));
+
+        List<GiaoDichThanhToan> giaoDichs = giaoDichRepo.findByThuPhiId(id);
+        for (GiaoDichThanhToan gd : giaoDichs) {
+            if (gd.getKenh() != KenhThanhToan.TIEN_MAT && gd.getTrangThai() == TrangThaiGiaoDich.THANH_CONG) {
+                throw new BusinessException("Khoản này đã được thanh toán online nên không thể xóa");
+            }
+            if (gd.getKenh() != KenhThanhToan.TIEN_MAT && gd.getTrangThai() == TrangThaiGiaoDich.CHO) {
+                throw new BusinessException("Đang có giao dịch online chờ kết quả, vui lòng thử lại sau");
+            }
         }
-        
-        repo.deleteById(id);
-        
-        log.info("Deleted fee record id={}", id);
+        giaoDichs.stream().filter(gd -> gd.getTrangThai() == TrangThaiGiaoDich.THANH_CONG)
+                .forEach(gd -> gd.setTrangThai(TrangThaiGiaoDich.DA_HUY));
+        khoan.setTrangThai(TrangThaiThuPhi.DA_HUY);
+
+        log.info("{} đã huỷ khoản thu id={}", auth.getName(), id);
     }
-
-    /**
-     * Tính lại phí cho một hộ khẩu (khi số thành viên thay đổi)
-     * 
-     * CHỈ CẬP NHẬT:
-     * - soNguoi
-     * - tongPhi
-     * 
-     * KHÔNG CẬP NHẬT:
-     * - trangThai (giữ nguyên)
-     * - ngayThu
-     * - ghiChu
-     */
-    @Transactional
-    public void recalculateForHousehold(Long hoKhauId) {
-        if (hoKhauId == null) {
-            return;
-        }
-
-        if (!hoKhauRepo.existsByIdAndNgayXoaIsNull(hoKhauId)) {
-            return;
-        }
-
-        List<ThuPhiHoKhau> feeRecords = repo.findByHoKhauId(hoKhauId);
-        if (feeRecords.isEmpty()) {
-            return;
-        }
-
-        int activeMembers = countEligibleMembers(hoKhauId, LocalDate.now());
-
-        List<ThuPhiHoKhau> toUpdate = new ArrayList<>();
-        for (ThuPhiHoKhau record : feeRecords) {
-            if (record.getTrangThai() == TrangThaiThuPhi.DA_NOP) {
-                continue; // giữ nguyên snapshot đã thu
-            }
-            if (record.getDotThuPhi().getLoai() == LoaiThuPhi.TU_NGUYEN) {
-                continue;
-            }
-
-            long soThang = calculateMonths(record.getDotThuPhi().getNgayBatDau(), record.getDotThuPhi().getNgayKetThuc());
-            BigDecimal expected = calculateMandatoryAmount(activeMembers, record.getDotThuPhi().getDinhMuc(), soThang);
-            if (!expected.equals(record.getTongPhi()) || !Integer.valueOf(activeMembers).equals(record.getSoNguoi())) {
-                record.setSoNguoi(activeMembers);
-                record.setTongPhi(expected);
-                toUpdate.add(record);
-            }
-        }
-
-        if (!toUpdate.isEmpty()) {
-            repo.saveAll(toUpdate);
-        }
-    }
-
 
     /**
      * Thống kê thu phí
      */
     public Map<String, Object> getStats() {
-        List<ThuPhiHoKhau> all = repo.findAll();
+        List<ThuPhiHoKhau> all = repo.findByTrangThaiNot(TrangThaiThuPhi.DA_HUY);
         
         long totalRecords = all.size();
         
@@ -430,10 +396,10 @@ public class ThuPhiHoKhauService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         
         long paidCount = all.stream()
-                .filter(t -> t.getTrangThai() == TrangThaiThuPhi.DA_NOP)
+                .filter(t -> t.getTrangThai().daThu())
                 .count();
         
-        long unpaidCount = 0L; // CHUA_NOP không còn được lưu trong cơ sở dữ liệu
+        long unpaidCount = totalRecords - paidCount;
         
         long totalHouseholds = all.stream()
                 .map(t -> t.getHoKhau().getId())
@@ -454,6 +420,38 @@ public class ThuPhiHoKhauService {
     // PRIVATE HELPER METHODS
     // ========================================
 
+    private Optional<ThuPhiHoKhau> timKhoan(Long hoKhauId, Long dotThuPhiId) {
+        return repo.findByHoKhauIdAndDotThuPhiIdAndTrangThaiNot(hoKhauId, dotThuPhiId, TrangThaiThuPhi.DA_HUY);
+    }
+
+    private ThuPhiHoKhau taoKhoanBatBuoc(HoKhau hoKhau, DotThuPhi dot, int soNguoi) {
+        long soThang = calculateMonths(dot.getNgayBatDau(), dot.getNgayKetThuc());
+        return taoKhoan(hoKhau, dot, soNguoi, calculateMandatoryAmount(soNguoi, dot.getDinhMuc(), soThang));
+    }
+
+    private ThuPhiHoKhau taoKhoan(HoKhau hoKhau, DotThuPhi dot, int soNguoi, BigDecimal soTien) {
+        return repo.saveAndFlush(ThuPhiHoKhau.builder()
+                .hoKhau(hoKhau)
+                .dotThuPhi(dot)
+                .soNguoi(soNguoi)
+                .tongPhi(soTien)
+                .trangThai(TrangThaiThuPhi.CHUA_NOP)
+                .build());
+    }
+
+    /** Đợt đã kết thúc thì tính theo số người ở ngày cuối đợt. */
+    private LocalDate ngayTinhSoNguoi(DotThuPhi dot) {
+        LocalDate today = LocalDate.now();
+        LocalDate end = dot.getNgayKetThuc();
+        return end != null && today.isAfter(end) ? end : today;
+    }
+
+    private Map<Long, Long> demNguoiTheoHo(LocalDate ngay) {
+        return nhanKhauRepo.countActiveMembersByHoKhau(ngay).stream()
+                .filter(r -> r.getHoKhauId() != null)
+                .collect(Collectors.toMap(NhanKhauRepository.SoNguoiTheoHo::getHoKhauId, NhanKhauRepository.SoNguoiTheoHo::getSoNguoi));
+    }
+
     /**
      * Chuẩn hóa và validate số tiền tự nguyện do người dùng nhập.
      */
@@ -471,17 +469,6 @@ public class ThuPhiHoKhauService {
         return normalized;
     }
 
-    /**
-     * Đếm số người đủ điều kiện trong hộ khẩu
-     * 
-     * LOẠI TRỪ:
-     * - Người tạm vắng (tam_vang_den >= ngày hiện tại)
-     * - Người đã khai tử (ngay_khai_tu != null)
-     */
-    private int countEligibleMembers(Long hoKhauId) {
-        return countEligibleMembers(hoKhauId, LocalDate.now());
-    }
-
     private int countEligibleMembers(Long hoKhauId, LocalDate refDate) {
         if (hoKhauId == null || refDate == null) {
             return 0;
@@ -496,7 +483,9 @@ public class ThuPhiHoKhauService {
         }
         return dinhMuc
                 .multiply(BigDecimal.valueOf(numberOfPeople))
-                .multiply(BigDecimal.valueOf(soThang));
+                .multiply(BigDecimal.valueOf(soThang))
+                .setScale(0, RoundingMode.HALF_UP) // VNPAY chỉ nhận số tiền tròn đồng
+                .setScale(2);
     }
 
     private long calculateMonths(LocalDate start, LocalDate end) {

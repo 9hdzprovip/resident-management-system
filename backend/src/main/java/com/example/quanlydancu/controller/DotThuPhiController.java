@@ -3,6 +3,7 @@ package com.example.quanlydancu.controller;
 import com.example.quanlydancu.dto.request.DotThuPhiRequestDto;
 import com.example.quanlydancu.dto.response.DotThuPhiResponseDto;
 import com.example.quanlydancu.service.DotThuPhiService;
+import com.example.quanlydancu.service.ThuPhiHoKhauService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -18,6 +19,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/dot-thu-phi")
@@ -26,6 +28,7 @@ import java.util.List;
 public class DotThuPhiController {
 
     private final DotThuPhiService dotThuPhiService;
+    private final ThuPhiHoKhauService thuPhiHoKhauService;
 
     @GetMapping
     @PreAuthorize("hasAnyAuthority('ADMIN','KETOAN','TOTRUONG')")
@@ -62,6 +65,13 @@ public class DotThuPhiController {
     public ResponseEntity<DotThuPhiResponseDto> create(@Valid @RequestBody DotThuPhiRequestDto dto, Authentication auth) {
         DotThuPhiResponseDto created = dotThuPhiService.create(dto, auth);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    @PostMapping("/{id}/phat-hanh")
+    @PreAuthorize("hasAnyAuthority('ADMIN','KETOAN')")
+    @Operation(summary = "Phát hành đợt thu", description = "Chốt số tiền phải thu cho mọi hộ chưa có khoản trong đợt bắt buộc")
+    public ResponseEntity<Map<String, Integer>> phatHanh(@PathVariable Long id) {
+        return ResponseEntity.ok(Map.of("soKhoanDaTao", thuPhiHoKhauService.phatHanh(id)));
     }
 
     @DeleteMapping("/{id}")

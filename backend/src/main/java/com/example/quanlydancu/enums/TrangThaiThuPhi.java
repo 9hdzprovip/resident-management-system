@@ -1,9 +1,14 @@
 package com.example.quanlydancu.enums;
 
-/**
- * Enum định nghĩa trạng thái thu phí hộ khẩu
- */
 public enum TrangThaiThuPhi {
-    CHUA_NOP,        // Chưa nộp (hoặc nộp chưa đủ) - For mandatory fees
-    DA_NOP;          // Đã nộp đủ - For mandatory fees
+    CHUA_NOP,
+    DA_NOP,
+    /** Có nhiều hơn một giao dịch thành công, kế toán cần xử lý phần dư. */
+    NOP_THUA,
+    /** Khoản bị huỷ, giữ lại để tra cứu và không xuất hiện trong danh sách. */
+    DA_HUY;
+
+    public boolean daThu() {
+        return this == DA_NOP || this == NOP_THUA;
+    }
 }

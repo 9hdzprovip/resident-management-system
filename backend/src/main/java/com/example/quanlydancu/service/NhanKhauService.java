@@ -28,7 +28,6 @@ public class NhanKhauService {
     private final HoKhauRepository hoKhauRepo;
     private final NhanKhauRepository nhanKhauRepo;
     private final BienDongService bienDongService;
-    private final ThuPhiHoKhauService thuPhiHoKhauService;
 
 
     // ========== DTO-based methods ==========
@@ -109,7 +108,6 @@ public class NhanKhauService {
             saved.getHoKhauId(),
             saved.getId());
 
-        triggerFeeRecalculation(saved.getHoKhauId());
         
         return toResponseDTO(saved);
     }
@@ -252,11 +250,6 @@ public class NhanKhauService {
 
         pendingLogs.forEach(callback -> callback.accept(saved));
 
-        if (!Objects.equals(oldHoKhauId, saved.getHoKhauId())) {
-            triggerFeeRecalculation(oldHoKhauId);
-        }
-        triggerFeeRecalculation(saved.getHoKhauId());
-
         return toResponseDTO(saved);
     }
 
@@ -279,7 +272,6 @@ public class NhanKhauService {
 
         nk.setNgayXoa(LocalDateTime.now());
         nhanKhauRepo.save(nk);
-        triggerFeeRecalculation(hoKhauId);
     }
 
     // --- TẠM TRÚ ---
@@ -347,8 +339,6 @@ public class NhanKhauService {
 
         NhanKhau saved = nhanKhauRepo.save(nk);
 
-        triggerFeeRecalculation(saved.getHoKhauId());
-
         return toResponseDTO(saved);
     }
 
@@ -366,7 +356,6 @@ public class NhanKhauService {
             existing.getHoKhauId(),
             existing.getId());
         nhanKhauRepo.save(existing);
-        triggerFeeRecalculation(existing.getHoKhauId());
     }
 
     // --- KHAI TỬ ---
@@ -386,8 +375,6 @@ public class NhanKhauService {
         bienDongService.log(BienDongType.KHAI_TU, content, nk.getHoKhauId(), nk.getId());
 
         NhanKhau saved = nhanKhauRepo.save(nk);
-
-        triggerFeeRecalculation(saved.getHoKhauId());
 
         return toResponseDTO(saved);
     }
@@ -462,13 +449,6 @@ public class NhanKhauService {
         ));
 
         return result;
-    }
-
-    private void triggerFeeRecalculation(Long hoKhauId) {
-        if (hoKhauId == null) {
-            return;
-        }
-        thuPhiHoKhauService.recalculateForHousehold(hoKhauId);
     }
 
     // --- helper ---

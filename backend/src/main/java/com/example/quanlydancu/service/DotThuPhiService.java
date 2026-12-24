@@ -8,6 +8,7 @@ import com.example.quanlydancu.exception.BadRequestException;
 import com.example.quanlydancu.exception.BusinessException;
 import com.example.quanlydancu.exception.NotFoundException;
 import com.example.quanlydancu.repository.DotThuPhiRepository;
+import com.example.quanlydancu.repository.GiaoDichThanhToanRepository;
 import com.example.quanlydancu.repository.ThuPhiHoKhauRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
@@ -24,6 +25,7 @@ public class DotThuPhiService {
 
     private final DotThuPhiRepository repo;
     private final ThuPhiHoKhauRepository thuPhiRepo;
+    private final GiaoDichThanhToanRepository giaoDichRepo;
 
     // Lấy tất cả đợt thu phí
     public List<DotThuPhiResponseDto> getAll() {
@@ -80,9 +82,10 @@ public class DotThuPhiService {
         if (!repo.existsById(id)) {
             throw new NotFoundException("Không tìm thấy đợt thu phí id = " + id);
         }
-        if (thuPhiRepo.existsByDotThuPhiId(id)) {
-            throw new BusinessException("Đợt thu phí đã có khoản thu nên không thể xóa");
+        if (giaoDichRepo.existsByThuPhiDotThuPhiId(id)) {
+            throw new BusinessException("Đợt thu phí đã có giao dịch nên không thể xóa");
         }
+        thuPhiRepo.deleteByDotThuPhiId(id); // các khoản đã phát hành nhưng chưa ai nộp
         repo.deleteById(id);
     }
 
