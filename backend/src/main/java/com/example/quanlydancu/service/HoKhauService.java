@@ -10,6 +10,7 @@ import com.example.quanlydancu.exception.BusinessException;
 import com.example.quanlydancu.exception.NotFoundException;
 import com.example.quanlydancu.repository.HoKhauRepository;
 import com.example.quanlydancu.repository.NhanKhauRepository;
+import com.example.quanlydancu.repository.TaiKhoanRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,7 @@ public class HoKhauService {
 
     private final HoKhauRepository hoKhauRepo;
     private final NhanKhauRepository nhanKhauRepo;
+    private final TaiKhoanRepository taiKhoanRepo;
     private final NhanKhauService nhanKhauService;
     private final BienDongService bienDongService;
 
@@ -150,6 +152,8 @@ public class HoKhauService {
         LocalDateTime now = LocalDateTime.now();
         hk.setNgayXoa(now);
         nhanKhauRepo.findByHoKhauIdAndNgayXoaIsNullOrderByIdAsc(id).forEach(nk -> nk.setNgayXoa(now));
+        // Số hộ khẩu được dùng lại sau khi xoá, nên không giữ tài khoản mang tên đó
+        taiKhoanRepo.deleteByHoKhauId(id);
         bienDongService.log(BienDongType.THAY_DOI_THONG_TIN, "Xóa hộ khẩu " + hk.getSoHoKhau(), id, null);
     }
 }

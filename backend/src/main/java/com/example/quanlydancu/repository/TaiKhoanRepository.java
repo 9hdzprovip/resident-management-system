@@ -6,6 +6,8 @@ import java.util.Optional;
 
 public interface TaiKhoanRepository extends JpaRepository<TaiKhoan, Long> {
     Optional<TaiKhoan> findByTenDangNhap(String tenDangNhap);
+    Optional<TaiKhoan> findByHoKhauId(Long hoKhauId);
+    void deleteByHoKhauId(Long hoKhauId);
     
     boolean existsByVaiTro(String vaiTro);
 

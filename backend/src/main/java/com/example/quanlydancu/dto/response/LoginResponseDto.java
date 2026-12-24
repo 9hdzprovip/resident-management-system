@@ -18,4 +18,7 @@ public class LoginResponseDto {
 
     @JsonProperty("role")
     private String role;
+
+    @JsonProperty("phaiDoiMatKhau")
+    private boolean phaiDoiMatKhau;
 }

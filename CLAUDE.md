@@ -31,7 +31,7 @@ npm test           # Vitest; một file: npx vitest run src/utils/cccd.test.js
 
 ## Kiến trúc
 
-**Phân quyền** nằm ở `@PreAuthorize("hasAnyAuthority(...)")` trên từng method của controller; `SecurityConfig` chỉ yêu cầu đăng nhập. Vai trò là chuỗi `ADMIN`, `TOTRUONG` (sửa hộ/nhân khẩu), `KETOAN` (sửa thu phí), không có tiền tố `ROLE_`. Vai trò lấy từ claim `role` trong JWT, không đọc lại DB. Frontend kiểm tra vai trò lần nữa bằng `localStorage.role`: `RequireRole` trong `AppRouter`, menu trong `AdminLayout`, và cờ `canEdit` ở từng trang, nên đổi quyền phải sửa cả hai phía.
+**Phân quyền** nằm ở `@PreAuthorize("hasAnyAuthority(...)")` trên từng method của controller; `SecurityConfig` chỉ yêu cầu đăng nhập. Vai trò là chuỗi `ADMIN`, `TOTRUONG` (sửa hộ/nhân khẩu), `KETOAN` (sửa thu phí), `CU_DAN` (gắn với một hộ qua `tai_khoan.ho_khau_id`, không được vào API của cán bộ), không có tiền tố `ROLE_`. Vai trò lấy từ claim `role` trong JWT, không đọc lại DB. Frontend kiểm tra vai trò lần nữa bằng `localStorage.role`: `RequireRole` trong `AppRouter`, menu trong `AdminLayout`, và cờ `canEdit` ở từng trang, nên đổi quyền phải sửa cả hai phía.
 
 **Nhật ký:** thao tác làm đổi nhân khẩu hoặc hộ khẩu phải gọi `BienDongService.log(...)`.
 

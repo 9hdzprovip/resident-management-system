@@ -20,4 +20,10 @@ public class TaiKhoan {
     private String hoTen;
     private String email;
     private LocalDateTime ngayTao;
+
+    /** Hộ của tài khoản CU_DAN; các vai trò khác luôn là null. */
+    private Long hoKhauId;
+
+    /** Đang dùng mật khẩu tạm do ADMIN cấp. */
+    private boolean phaiDoiMatKhau;
 }

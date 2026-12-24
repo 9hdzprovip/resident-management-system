@@ -3,7 +3,9 @@ package com.example.quanlydancu.controller;
 import com.example.quanlydancu.dto.request.HoKhauRequestDto;
 import com.example.quanlydancu.dto.request.HoKhauUpdateDto;
 import com.example.quanlydancu.dto.response.HoKhauResponseDto;
+import com.example.quanlydancu.dto.response.TaiKhoanCuDanResponseDto;
 import com.example.quanlydancu.service.HoKhauService;
+import com.example.quanlydancu.service.TaiKhoanService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -25,6 +27,7 @@ import java.util.List;
 public class HoKhauController {
 
     private final HoKhauService hoKhauService;
+    private final TaiKhoanService taiKhoanService;
 
     @GetMapping
     @PreAuthorize("hasAnyAuthority('ADMIN','TOTRUONG','KETOAN')")
@@ -90,5 +93,19 @@ public class HoKhauController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id, Authentication auth) {
         hoKhauService.delete(id, auth);
+    }
+
+    @PostMapping("/{id}/tai-khoan")
+    @PreAuthorize("hasAuthority('ADMIN')")
+    @Operation(summary = "Cấp tài khoản cư dân cho hộ",
+            description = "Trả mật khẩu tạm đúng một lần. Hộ đã có tài khoản thì cấp mật khẩu tạm mới")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Cấp thành công"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền"),
+            @ApiResponse(responseCode = "404", description = "Không tìm thấy hộ khẩu"),
+            @ApiResponse(responseCode = "422", description = "Số hộ khẩu trùng tên đăng nhập của tài khoản khác")
+    })
+    public ResponseEntity<TaiKhoanCuDanResponseDto> capTaiKhoan(@PathVariable Long id) {
+        return ResponseEntity.ok(taiKhoanService.capChoHo(id));
     }
 }

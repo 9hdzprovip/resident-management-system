@@ -9,7 +9,7 @@ Hiện trạng: giai đoạn 0 đến 3 đã làm trên nhánh `feature/nang-cap
 | 1 | Nền tảng: migration, test, CI, nâng phiên bản | Cần có trước khi làm thanh toán | Xong |
 | 2 | Khoản phải thu (công nợ) | Chưa có thứ để gắn mã thanh toán | Xong |
 | 3 | Thanh toán online: VNPAY sandbox, IPN, đối soát | Mục tiêu chính | Xong, còn thử sandbox thật |
-| 4A | Cổng cư dân: người dân tự vào web nộp tiền | Dùng thẳng phần VNPAY của giai đoạn 3 | **Làm tiếp theo** |
+| 4A | Cổng cư dân: người dân tự vào web nộp tiền | Dùng thẳng phần VNPAY của giai đoạn 3 | **Đang làm**, xong bước 1/5 |
 | 4B | Thông báo, báo cáo, nhập liệu | Dùng dữ liệu từ giai đoạn 2 và 3 | Chưa làm |
 | 5 | Mở rộng | Khi có nhu cầu thật | Chưa làm |
 
@@ -165,7 +165,7 @@ com.example.quanlydancu.payment
 
 ## Giai đoạn 4A: Cổng cư dân, người dân tự vào web nộp tiền
 
-**Làm tiếp từ đây.** Chưa có dòng code nào.
+**Đang làm.** Bước 1 đã xong, làm tiếp từ bước 2.
 
 **Kết quả mong muốn:** cư dân mở web trên điện thoại, đăng nhập, thấy các khoản hộ mình phải nộp, bấm "Nộp tiền", trả qua VNPAY rồi thấy khoản chuyển thành "Đã nộp". Kế toán không phải làm gì.
 
@@ -185,6 +185,8 @@ Phần VNPAY, gạch nợ và đối soát ở giai đoạn 3 dùng lại nguyê
 
 ### Bước 1: Tài khoản cư dân (backend)
 
+**Đã xong**, trừ việc `/api/cu-dan/**` từ chối khi chưa đổi mật khẩu tạm: làm cùng các API đó ở bước 2.
+
 - Migration `V7__tai_khoan_cu_dan.sql`: thêm `ho_khau_id` (khoá ngoại tới `ho_khau`) và `phai_doi_mat_khau` vào `tai_khoan`; `CHECK` để `ho_khau_id` có giá trị khi và chỉ khi vai trò là `CU_DAN`; unique index trên `ho_khau_id`. Sửa entity `TaiKhoan` cho khớp vì `ddl-auto=validate`.
 - `POST /api/ho-khau/{id}/tai-khoan` (ADMIN): tạo tài khoản `CU_DAN` với mật khẩu tạm ngẫu nhiên và trả mật khẩu về **đúng một lần**. Gọi lại khi đã có tài khoản thì cấp mật khẩu tạm mới.
 - Giữ nguyên `RegisterRequestDto`: `POST /api/tai-khoan` vẫn chỉ nhận ba vai trò cán bộ, để không tạo được cư dân thiếu hộ.
@@ -203,6 +205,8 @@ Phần VNPAY, gạch nợ và đối soát ở giai đoạn 3 dùng lại nguyê
 Tất cả dùng `@PreAuthorize("hasAuthority('CU_DAN')")` và đặt trong một controller riêng.
 
 **Quy tắc quan trọng nhất:** API cư dân không bao giờ nhận `hoKhauId` từ client. Backend tìm hộ từ tài khoản đang đăng nhập, đọc lại DB ở mỗi request. Nhờ vậy tài khoản bị xoá thì mất quyền ngay, dù JWT còn hạn tới 24 giờ.
+
+**Số hộ khẩu dùng lại:** JWT chỉ ghi tên đăng nhập. Xoá HK001 rồi tạo hộ HK001 mới có tài khoản thì token của chủ cũ khớp với tài khoản mới. Token cư dân phải mang thêm id tài khoản và được đối chiếu ở mỗi request.
 
 - Khoản hoặc giao dịch của hộ khác trả **404**, không trả 403, để không lộ là mã đó có tồn tại.
 - Gọi lại `ThanhToanVnpayService.tao(...)` sau khi đã kiểm tra khoản thuộc hộ. Không đi đường `layHoacTaoKhoanBatBuoc` để tạo khoản mới từ phía cư dân.
@@ -239,7 +243,7 @@ Tất cả dùng `@PreAuthorize("hasAuthority('CU_DAN')")` và đặt trong mộ
 1. Cư dân hộ A gọi khoản và giao dịch của hộ B: 404, không có giao dịch nào được tạo.
 2. `CU_DAN` gọi từng API của cán bộ: 403.
 3. Chưa đổi mật khẩu tạm thì chưa xem và chưa nộp được.
-4. Tài khoản đã xoá hoặc hộ đã xoá, dùng token cũ: bị từ chối.
+4. Tài khoản đã xoá hoặc hộ đã xoá, dùng token cũ: bị từ chối, kể cả khi số hộ khẩu đã được cấp cho hộ mới.
 5. Trả thành công (chế độ giả lập): khoản thành `DA_NOP`, trang Đối soát của kế toán thấy giao dịch.
 6. Trả thất bại hoặc huỷ giữa chừng: khoản vẫn `CHUA_NOP`, nộp lại được.
 7. Khoản đã nộp hoặc đã huỷ: không tạo được giao dịch mới.

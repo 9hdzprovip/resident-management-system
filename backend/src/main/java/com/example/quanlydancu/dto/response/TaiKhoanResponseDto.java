@@ -15,7 +15,7 @@ public class TaiKhoanResponseDto {
     @Schema(description = "Tên đăng nhập", example = "admin123")
     private String tenDangNhap;
 
-    @Schema(description = "Vai trò", example = "ADMIN", allowableValues = {"ADMIN", "TOTRUONG", "KETOAN"})
+    @Schema(description = "Vai trò", example = "ADMIN", allowableValues = {"ADMIN", "TOTRUONG", "KETOAN", "CU_DAN"})
     private String vaiTro;
 
     @Schema(description = "Họ tên", example = "Nguyễn Văn A")
