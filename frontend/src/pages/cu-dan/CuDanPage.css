@@ -123,3 +123,14 @@
 .resident-paid strong {
   font-weight: 600;
 }
+
+.resident-email {
+  display: grid;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.resident-email .section-title {
+  margin-bottom: 0;
+}

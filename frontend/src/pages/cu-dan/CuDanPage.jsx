@@ -14,6 +14,7 @@ import { formatDate, formatMoney } from "../../utils/format";
 import { paymentOf, transactionOf } from "../../utils/labels";
 import { moTrangThanhToan } from "../../utils/moTrangThanhToan";
 import { datPhaiDoiMatKhau } from "../../utils/phien";
+import EmailThongBao from "./EmailThongBao";
 import "./CuDanPage.css";
 
 function CuDanPage() {
@@ -203,6 +204,8 @@ function CuDanPage() {
           </ul>
         </section>
       )}
+
+      {ho.coGuiEmail && <EmailThongBao emailDaLuu={ho.email} />}
     </div>
   );
 }
