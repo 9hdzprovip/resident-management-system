@@ -8,7 +8,6 @@ import {
 } from "../../../api/thuPhiHoKhauApi";
 import { getAllHoKhau } from "../../../api/hoKhauApi";
 import { getAllDotThuPhi } from "../../../api/dotThuPhiApi";
-import NoPermission from "../../../components/NoPermission";
 import "./ThuPhiHoKhauPage.css";
 
 function ThuPhiHoKhauPage() {
@@ -45,12 +44,8 @@ function ThuPhiHoKhauPage() {
   });
 
   const role = localStorage.getItem("role");
-  const allowedRoles = ["ADMIN", "KETOAN", "TOTRUONG"];
   const canEdit = role === "ADMIN" || role === "KETOAN";
 
-  if (!allowedRoles.includes(role)) {
-    return <NoPermission />;
-  }
 
   useEffect(() => {
     loadDotThuPhis();

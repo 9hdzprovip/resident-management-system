@@ -7,7 +7,6 @@ import {
   getGenderStats,
   getAgeStats,
 } from "../../../api/nhanKhauApi";
-import NoPermission from "../../../components/NoPermission";
 import "./DashboardPage.css";
 
 ChartJS.register(ArcElement, Tooltip, Legend);
@@ -21,13 +20,8 @@ function DashboardPage() {
     genderStats: null,
     ageStats: null,
   });
-  const role = localStorage.getItem("role");
 
-  const allowedRoles = ["ADMIN", "TOTRUONG", "KETOAN"];
 
-  if (!allowedRoles.includes(role)) {
-    return <NoPermission />;
-  }
 
   useEffect(() => {
     loadAllStats();
@@ -78,7 +72,6 @@ function DashboardPage() {
     return ageStats[key].soNguoi || 0;
   };
 
-  const genderTotal = stats.genderStats?.total || stats.totalNhanKhau;
   const ageTotal = stats.ageStats?.total || stats.totalNhanKhau;
 
   return (
@@ -204,7 +197,7 @@ function DashboardPage() {
                 {
                   id: "textCenter",
                   beforeDatasetsDraw(chart) {
-                    const { width, height, ctx } = chart;
+                    const { height, ctx } = chart;
                     ctx.restore();
 
                     const fontSize = (height / 200).toFixed(2);

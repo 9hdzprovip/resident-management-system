@@ -1,12 +1,11 @@
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
-import { useState, useEffect } from "react";
 import "./AdminLayout.css";
 
 function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [role, setRole] = useState(localStorage.getItem("role") || "");
-  const [username, setUsername] = useState(localStorage.getItem("username") || "");
+  const role = localStorage.getItem("role") || "";
+  const username = localStorage.getItem("username") || "";
 
   // Menu items với quyền truy cập
   const menuItems = [

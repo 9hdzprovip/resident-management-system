@@ -1,17 +1,11 @@
 // frontend/src/pages/login/LoginPage.jsx
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
+import { loginApi } from "../../api/authApi";
 import "./Login.css";
 
 function LoginPage() {
   const navigate = useNavigate();
-
-  // Nếu đã đăng nhập rồi thì không cho ở lại /login nữa
-  const existingToken = localStorage.getItem("token");
-  const existingRole = localStorage.getItem("role");
-  if (existingToken && existingRole) {
-    return <Navigate to="/admin" replace />;
-  }
 
   const [showPass, setShowPass] = useState(false);
   const [role, setRole] = useState("ADMIN"); // vai trò user chọn trên UI
@@ -19,6 +13,13 @@ function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  // Nếu đã đăng nhập rồi thì không cho ở lại /login nữa
+  const existingToken = localStorage.getItem("token");
+  const existingRole = localStorage.getItem("role");
+  if (existingToken && existingRole) {
+    return <Navigate to="/admin" replace />;
+  }
 
   const handleLogin = async () => {
     setError("");
@@ -31,24 +32,7 @@ function LoginPage() {
     try {
       setLoading(true);
 
-      const res = await fetch("http://localhost:8080/api/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ username, password }),
-      });
-
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(
-          errData.message ||
-            errData.error ||
-            "Đăng nhập thất bại. Vui lòng kiểm tra lại."
-        );
-      }
-
-      const data = await res.json(); // { token, username, role } từ backend
+      const data = await loginApi(username, password);
 
       // Kiểm tra role backend trả về có khớp với role user chọn hay không
       if (data.role !== role) {
@@ -61,12 +45,14 @@ function LoginPage() {
       localStorage.setItem("username", data.username);
       localStorage.setItem("role", data.role);
 
-      console.log("Đăng nhập thành công:", data);
       // Redirect về trang admin bằng React Router (không reload toàn trang)
       navigate("/admin", { replace: true });
     } catch (err) {
       console.error(err);
-      setError(err.message);
+      setError(
+        err.response?.data?.message ||
+          "Không kết nối được máy chủ. Vui lòng thử lại."
+      );
     } finally {
       setLoading(false);
     }

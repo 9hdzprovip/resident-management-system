@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import {
   getAllHoKhau,
-  getHoKhauById,
   createHoKhau,
   updateHoKhau,
   deleteHoKhau,
@@ -11,28 +10,8 @@ import {
   getAllNhanKhau,
   updateNhanKhau,
 } from "../../../api/nhanKhauApi";
-import NoPermission from "../../../components/NoPermission";
+import { calculateAge, validateCccd } from "../../../utils/cccd";
 import "./HoKhauPage.css";
-
-// Helpers: tính tuổi và parse date an toàn
-const calculateAge = (dateStr) => {
-  if (!dateStr) return null;
-  const birth = new Date(`${dateStr}T00:00:00`);
-  if (Number.isNaN(birth.getTime())) return null;
-  const today = new Date();
-  let age = today.getFullYear() - birth.getFullYear();
-  const m = today.getMonth() - birth.getMonth();
-  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
-    age -= 1;
-  }
-  return age;
-};
-
-const parseDate = (dateStr) => {
-  if (!dateStr) return null;
-  const d = new Date(`${dateStr}T00:00:00`);
-  return Number.isNaN(d.getTime()) ? null : d;
-};
 
 function HoKhauPage() {
   const [hoKhaus, setHoKhaus] = useState([]);
@@ -66,13 +45,8 @@ function HoKhauPage() {
   const chuHoAge = useMemo(() => calculateAge(chuHoData.ngaySinh), [chuHoData.ngaySinh]);
   const chuHoUnder14 = chuHoAge !== null && chuHoAge < 14;
 
-  // Kiểm tra quyền: ADMIN, TOTRUONG có thể tạo/sửa/xóa, KETOAN chỉ xem
-  const allowedRoles = ["ADMIN", "TOTRUONG", "KETOAN"];
   const canEdit = role === "ADMIN" || role === "TOTRUONG";
 
-  if (!allowedRoles.includes(role)) {
-    return <NoPermission />;
-  }
 
   useEffect(() => {
     loadHoKhaus();
@@ -180,60 +154,6 @@ function HoKhauPage() {
     });
   }, [chuHoUnder14]);
 
-  // Validate thông tin chủ hộ theo tuổi/CCCD (khớp backend)
-  const validateChuHo = () => {
-    const errors = {};
-    const birthDate = parseDate(chuHoData.ngaySinh);
-    if (!birthDate) {
-      errors.ngaySinh = "Ngày sinh không hợp lệ";
-      return errors;
-    }
-
-    if (chuHoAge !== null && chuHoAge < 14) {
-      const hasCccdData =
-        (chuHoData.cmndCccd && chuHoData.cmndCccd.trim() !== "") ||
-        chuHoData.ngayCap ||
-        (chuHoData.noiCap && chuHoData.noiCap.trim() !== "");
-      if (hasCccdData) {
-        const msg = "Người dưới 14 tuổi không được nhập CMND/CCCD";
-        errors.cmndCccd = msg;
-        errors.ngayCap = msg;
-        errors.noiCap = msg;
-      }
-      return errors;
-    }
-
-    if (chuHoAge !== null && chuHoAge >= 14) {
-      if (!chuHoData.cmndCccd || chuHoData.cmndCccd.trim() === "") {
-        errors.cmndCccd = "Người từ 14 tuổi trở lên phải nhập CMND/CCCD";
-      } else if (!/^\d{12}$/.test(chuHoData.cmndCccd)) {
-        errors.cmndCccd = "CMND/CCCD phải gồm 12 chữ số";
-      }
-
-      const issuanceDate = parseDate(chuHoData.ngayCap);
-      if (!chuHoData.ngayCap) {
-        errors.ngayCap = "Người từ 14 tuổi trở lên phải nhập ngày cấp";
-      } else if (!issuanceDate) {
-        errors.ngayCap = "Ngày cấp không hợp lệ";
-      } else {
-        const minIssuance = new Date(birthDate);
-        minIssuance.setFullYear(minIssuance.getFullYear() + 14);
-        const today = new Date();
-        if (issuanceDate < minIssuance) {
-          errors.ngayCap = `Ngày cấp phải sau ngày sinh ít nhất 14 năm (từ ${minIssuance.toLocaleDateString("vi-VN")})`;
-        } else if (issuanceDate > today) {
-          errors.ngayCap = "Ngày cấp không được lớn hơn hôm nay";
-        }
-      }
-
-      if (!chuHoData.noiCap || chuHoData.noiCap.trim() === "") {
-        errors.noiCap = "Người từ 14 tuổi trở lên phải nhập nơi cấp";
-      }
-    }
-
-    return errors;
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (isSubmitting) return;
@@ -272,7 +192,7 @@ function HoKhauPage() {
           return;
         }
         // Validate dữ liệu nhân khẩu chủ hộ
-        const errors = validateChuHo();
+        const errors = validateCccd(chuHoData);
         setValidationErrors(errors);
         if (Object.keys(errors).length > 0) {
           setIsSubmitting(false);

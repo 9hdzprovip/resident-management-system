@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import LoginPage from "../pages/login/LoginPage";
 import AdminLayout from "../layouts/AdminLayout";
 import ProtectedRoute from "./ProtectedRoute";
+import RequireRole from "../components/RequireRole";
 import DashboardPage from "../pages/admin/dashboard/DashboardPage";
 import TaiKhoanPage from "../pages/admin/tai-khoan/TaiKhoanPage";
 import HoKhauPage from "../pages/admin/ho-khau/HoKhauPage";
@@ -30,13 +31,18 @@ function AppRouter() {
           {/* Khi vào đúng /admin thì đẩy sang /admin/dashboard  */}
           <Route index element={<Navigate to="dashboard" replace />} />
 
-          <Route path="dashboard" element={<DashboardPage />} />
-          <Route path="tai-khoan" element={<TaiKhoanPage />} />
-          <Route path="ho-khau" element={<HoKhauPage />} />
-          <Route path="nhan-khau" element={<NhanKhauPage />} />
-          <Route path="bien-dong" element={<BienDongPage />} />
-          <Route path="dot-thu-phi" element={<DotThuPhiPage />} />
-          <Route path="thu-phi-ho-khau" element={<ThuPhiHoKhauPage />} />
+          <Route element={<RequireRole roles={["ADMIN", "TOTRUONG", "KETOAN"]} />}>
+            <Route path="dashboard" element={<DashboardPage />} />
+            <Route path="ho-khau" element={<HoKhauPage />} />
+            <Route path="nhan-khau" element={<NhanKhauPage />} />
+            <Route path="bien-dong" element={<BienDongPage />} />
+            <Route path="dot-thu-phi" element={<DotThuPhiPage />} />
+            <Route path="thu-phi-ho-khau" element={<ThuPhiHoKhauPage />} />
+          </Route>
+
+          <Route element={<RequireRole roles={["ADMIN"]} />}>
+            <Route path="tai-khoan" element={<TaiKhoanPage />} />
+          </Route>
         </Route>
 
         {/* Root → /login */}

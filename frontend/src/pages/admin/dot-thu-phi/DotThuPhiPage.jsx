@@ -4,7 +4,6 @@ import {
   createDotThuPhi,
   deleteDotThuPhi,
 } from "../../../api/dotThuPhiApi";
-import NoPermission from "../../../components/NoPermission";
 import "./DotThuPhiPage.css";
 
 function DotThuPhiPage() {
@@ -24,14 +23,9 @@ function DotThuPhiPage() {
   const role = localStorage.getItem("role");
   const isAdmin = role === "ADMIN";
 
-  // Permissions: ADMIN, TOTRUONG, KETOAN can view
-  const allowedRoles = ["ADMIN", "KETOAN", "TOTRUONG"];
   // Only ADMIN and KETOAN can create new periods (TOTRUONG is view-only)
   const canEdit = role === "ADMIN" || role === "KETOAN";
 
-  if (!allowedRoles.includes(role)) {
-    return <NoPermission />;
-  }
 
   useEffect(() => {
     loadDotThuPhis();

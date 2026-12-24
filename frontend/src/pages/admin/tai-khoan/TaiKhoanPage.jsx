@@ -4,7 +4,6 @@ import {
   createTaiKhoan,
   deleteTaiKhoan,
 } from "../../../api/taiKhoanApi";
-import NoPermission from "../../../components/NoPermission";
 import "./TaiKhoanPage.css";
 
 function TaiKhoanPage() {
@@ -22,13 +21,8 @@ function TaiKhoanPage() {
   });
   const [validationErrors, setValidationErrors] = useState({});
   const [submitError, setSubmitError] = useState("");
-  const role = localStorage.getItem("role");
   const currentUsername = localStorage.getItem("username");
 
-  // Chỉ ADMIN mới có quyền
-  if (role !== "ADMIN") {
-    return <NoPermission />;
-  }
 
   useEffect(() => {
     loadAccounts();

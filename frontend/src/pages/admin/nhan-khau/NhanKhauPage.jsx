@@ -12,28 +12,8 @@ import {
   registerKhaiTu,
 } from "../../../api/nhanKhauApi";
 import { getAllHoKhau, updateHoKhau } from "../../../api/hoKhauApi";
-import NoPermission from "../../../components/NoPermission";
+import { calculateAge, validateCccd } from "../../../utils/cccd";
 import "./NhanKhauPage.css";
-
-// Tính tuổi từ ngày sinh (yyyy-MM-dd)
-const calculateAge = (dateStr) => {
-  if (!dateStr) return null;
-  const birth = new Date(`${dateStr}T00:00:00`);
-  if (Number.isNaN(birth.getTime())) return null;
-  const today = new Date();
-  let age = today.getFullYear() - birth.getFullYear();
-  const m = today.getMonth() - birth.getMonth();
-  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
-    age -= 1;
-  }
-  return age;
-};
-
-const parseDate = (dateStr) => {
-  if (!dateStr) return null;
-  const d = new Date(`${dateStr}T00:00:00`);
-  return Number.isNaN(d.getTime()) ? null : d;
-};
 
 function NhanKhauPage() {
   const [nhanKhaus, setNhanKhaus] = useState([]);
@@ -86,12 +66,8 @@ function NhanKhauPage() {
     return set;
   }, [nhanKhaus]);
 
-  const allowedRoles = ["ADMIN", "TOTRUONG", "KETOAN"];
   const canEdit = role === "ADMIN" || role === "TOTRUONG";
 
-  if (!allowedRoles.includes(role)) {
-    return <NoPermission />;
-  }
 
   useEffect(() => {
     loadNhanKhaus();
@@ -107,6 +83,7 @@ function NhanKhauPage() {
     } else {
       loadNhanKhaus();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ tìm lại khi từ khoá đổi
   }, [searchTerm]);
 
   const loadNhanKhaus = async () => {
@@ -139,7 +116,7 @@ function NhanKhauPage() {
       setLoading(true);
       const data = await searchNhanKhau(searchTerm);
       setNhanKhaus(data || []);
-    } catch (err) {
+    } catch {
       setError("Không thể tìm kiếm");
     } finally {
       setLoading(false);
@@ -218,61 +195,6 @@ function NhanKhauPage() {
     });
   }, [isUnder14]);
 
-  // Hàm validate dữ liệu nhân khẩu
-  const validateForm = () => {
-    const errors = {};
-
-    const birthDate = parseDate(formData.ngaySinh);
-    if (!birthDate) {
-      errors.ngaySinh = "Ngày sinh không hợp lệ";
-      return errors;
-    }
-
-    if (age !== null && age < 14) {
-      const hasCccdData =
-        (formData.cmndCccd && formData.cmndCccd.trim() !== "") ||
-        formData.ngayCap ||
-        (formData.noiCap && formData.noiCap.trim() !== "");
-      if (hasCccdData) {
-        const msg = "Người dưới 14 tuổi không được nhập thông tin CMND/CCCD";
-        errors.cmndCccd = msg;
-        errors.ngayCap = msg;
-        errors.noiCap = msg;
-      }
-      return errors;
-    }
-
-    if (age !== null && age >= 14) {
-      if (!formData.cmndCccd || formData.cmndCccd.trim() === "") {
-        errors.cmndCccd = "Người từ 14 tuổi trở lên phải nhập CMND/CCCD";
-      } else if (!/^\d{12}$/.test(formData.cmndCccd)) {
-        errors.cmndCccd = "CMND/CCCD phải gồm 12 chữ số";
-      }
-
-      const issuanceDate = parseDate(formData.ngayCap);
-      if (!formData.ngayCap) {
-        errors.ngayCap = "Người từ 14 tuổi trở lên phải nhập ngày cấp";
-      } else if (!issuanceDate) {
-        errors.ngayCap = "Ngày cấp không hợp lệ";
-      } else {
-        const minIssuance = new Date(birthDate);
-        minIssuance.setFullYear(minIssuance.getFullYear() + 14);
-        const today = new Date();
-        if (issuanceDate < minIssuance) {
-          errors.ngayCap = `Ngày cấp phải sau ngày sinh ít nhất 14 năm (từ ${minIssuance.toLocaleDateString("vi-VN")})`;
-        } else if (issuanceDate > today) {
-          errors.ngayCap = "Ngày cấp không được lớn hơn hôm nay";
-        }
-      }
-
-      if (!formData.noiCap || formData.noiCap.trim() === "") {
-        errors.noiCap = "Người từ 14 tuổi trở lên phải nhập nơi cấp";
-      }
-    }
-
-    return errors;
-  };
-
   const handleOpenActionModal = (item, type) => {
     setSelectedNhanKhau(item);
     setActionType(type);
@@ -338,7 +260,7 @@ function NhanKhauPage() {
     }
     
     // Validate form
-    const errors = validateForm();
+    const errors = validateCccd(formData);
     if (Object.keys(errors).length > 0) {
       setValidationErrors(errors);
       setSubmitError("");
