@@ -265,7 +265,7 @@ Trước đó `VNPAY_RETURN_URL` trỏ về `/admin/thanh-toan/ket-qua`, trang c
 - **Thông báo:** nhắc hạn và gửi biên nhận qua email trước, Zalo ZNS sau (cần đăng ký mẫu tin).
 - **Báo cáo:** xuất Excel danh sách hộ, công nợ, sổ thu; biên lai PDF.
 - **Nhập liệu:** import hộ khẩu, nhân khẩu từ Excel, có bước xem trước lỗi.
-- **Tách hộ, nhập hộ (đã xong):** nút "Tách, nhập" ở trang Hộ khẩu, `POST /api/ho-khau/{id}/tach` và `/nhap`. Còn hở: hộ cũ đã chốt khoản của đợt đang thu thì hộ mới (hoặc hộ nhận chưa có khoản) vẫn bị tính phí cho cùng những người đó, hiện chỉ nhắc kế toán kiểm tra.
+- **Tách hộ, nhập hộ (đã xong):** nút "Tách, nhập" ở trang Hộ khẩu, `POST /api/ho-khau/{id}/tach` và `/nhap`. Mỗi khoản ghi lại những người đã được tính, nên người đổi hộ không bị thu hai lần trong một đợt.
 - **Nghiệp vụ còn thiếu:** tự hết hạn tạm trú, tạm vắng.
 
 ## Giai đoạn 5: Mở rộng
