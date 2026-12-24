@@ -38,12 +38,16 @@ public class ThanhToanVnpayService {
     @Transactional
     public KetQuaTao tao(Long hoKhauId, Long dotThuPhiId, String ip, String nguoiTao) {
         kiemTraCauHinh();
-        return taoChoKhoan(thuPhiService.layHoacTaoKhoanBatBuoc(hoKhauId, dotThuPhiId).getId(), ip, nguoiTao);
+        return taoChoKhoan(thuPhiService.layHoacTaoKhoanBatBuoc(hoKhauId, dotThuPhiId).getId(), true, ip, nguoiTao);
     }
 
-    /** Tạo giao dịch cho khoản đã có. Người gọi phải kiểm tra trước là người dùng được trả khoản này. */
+    /**
+     * Tạo giao dịch cho khoản đã có. Người gọi phải kiểm tra trước là người dùng được trả khoản này.
+     *
+     * @param choPhepTrung vẫn tạo khi khoản đang có giao dịch chờ kết quả; cả hai cùng thành công thì thành NOP_THUA
+     */
     @Transactional
-    public KetQuaTao taoChoKhoan(Long khoanId, String ip, String nguoiTao) {
+    public KetQuaTao taoChoKhoan(Long khoanId, boolean choPhepTrung, String ip, String nguoiTao) {
         kiemTraCauHinh();
         ThuPhiHoKhau khoan = thuPhiRepo.khoaTheoId(khoanId).orElseThrow();
         if (khoan.getTrangThai() != TrangThaiThuPhi.CHUA_NOP) {
@@ -51,6 +55,11 @@ public class ThanhToanVnpayService {
         }
         if (khoan.getTongPhi().compareTo(BigDecimal.ZERO) <= 0) {
             throw new BusinessException("Khoản này không có số tiền phải thu");
+        }
+        // Khoản đang bị khoá dòng nên hai tab bấm cùng lúc cũng chỉ một bên tạo được
+        if (!choPhepTrung && giaoDichRepo.existsByThuPhiIdAndKenhAndTrangThai(
+                khoanId, KenhThanhToan.VNPAY, TrangThaiGiaoDich.CHO)) {
+            throw new BusinessException("Khoản này đang có giao dịch chờ kết quả");
         }
         GiaoDichThanhToan gd = giaoDichRepo.save(GiaoDichThanhToan.builder()
                 .thuPhi(khoan)

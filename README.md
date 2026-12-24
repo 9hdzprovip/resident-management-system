@@ -101,6 +101,14 @@ Chọn một trong hai cách trong `backend/.env`, rồi khởi động lại ba
 - **Giả lập, không cần đăng ký:** đặt `VNPAY_GIA_LAP=true`. Không bật khi đưa lên mạng.
 - **Sandbox của VNPAY:** đăng ký tại https://sandbox.vnpayment.vn/devreg/, điền `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` nhận qua email. Thẻ thử có trong [docs/ROADMAP.md](docs/ROADMAP.md).
 
+### Mở ra ngoài để thử bằng điện thoại và nhận IPN
+Dùng bản Docker, một tunnel vào cổng 8088 là đủ cho cả web lẫn IPN:
+
+1. Đăng ký [ngrok](https://dashboard.ngrok.com), lấy địa chỉ cố định ở mục Domains, rồi chạy `ngrok http 8088 --url=<địa chỉ đó>`.
+2. Tạo file `.env` ở thư mục gốc (không phải `backend/.env`) có dòng `WEB_URL=https://<địa chỉ đó>`, không có dấu `/` ở cuối.
+3. Trong `backend/.env`, đặt `VNPAY_GIA_LAP=false` và điền hai khoá VNPAY. IPN URL khai báo với VNPAY là `https://<địa chỉ đó>/api/thanh-toan/vnpay/ipn`.
+4. Chạy lại `docker compose up -d --build`.
+
 Vào trang Thu Phí Hộ Khẩu, chọn một đợt bắt buộc, bấm "VNPAY" ở hộ chưa nộp. Kết quả xem ở trang Đối Soát.
 
 ## Kiểm thử

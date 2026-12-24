@@ -9,8 +9,12 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import java.net.URI;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -157,6 +161,43 @@ class CuDanTest extends IntegrationTest {
         Thread.sleep(2); // mã giao dịch theo mili giây
         chonKetQua(nop(tokenA, khoan(hoA)), "00");
         assertThat(trangThai(hoA)).isEqualTo("DA_NOP");
+    }
+
+    @Test
+    void dangChoKetQuaThiPhaiXacNhanMoiTaoGiaoDichMoi() throws Exception {
+        long id = khoan(hoA);
+        xem(tokenA, "/khoan-thu").andExpect(jsonPath("$[0].maGiaoDichCho").isEmpty());
+        JsonNode dau = nop(tokenA, id);
+        xem(tokenA, "/khoan-thu").andExpect(jsonPath("$[0].maGiaoDichCho").value(dau.get("maGiaoDich").asText()));
+
+        gui(tokenA, "/khoan-thu/" + id + "/thanh-toan").andExpect(status().isUnprocessableEntity());
+        assertThat(soGiaoDich()).isEqualTo(1);
+
+        JsonNode sau = doc(gui(tokenA, "/khoan-thu/" + id + "/thanh-toan?taoMoi=true").andExpect(status().isOk()));
+        xem(tokenA, "/khoan-thu").andExpect(jsonPath("$[0].maGiaoDichCho").value(sau.get("maGiaoDich").asText()));
+
+        chonKetQua(sau, "51");
+        chonKetQua(dau, "24");
+        xem(tokenA, "/khoan-thu").andExpect(jsonPath("$[0].maGiaoDichCho").isEmpty());
+        nop(tokenA, id);
+    }
+
+    @Test
+    void haiTabBamCungLucChiTaoMotGiaoDich() throws Exception {
+        long id = khoan(hoA);
+        var pool = Executors.newFixedThreadPool(6);
+        try {
+            Callable<Integer> bam = () -> gui(tokenA, "/khoan-thu/" + id + "/thanh-toan")
+                    .andReturn().getResponse().getStatus();
+            List<Integer> kq = new ArrayList<>();
+            for (var f : pool.invokeAll(Collections.nCopies(6, bam))) {
+                kq.add(f.get());
+            }
+            assertThat(kq).containsOnlyOnce(200).containsOnly(200, 422);
+        } finally {
+            pool.shutdown();
+        }
+        assertThat(soGiaoDich()).isEqualTo(1);
     }
 
     @Test

@@ -1,6 +1,6 @@
 # Lộ trình nâng cấp
 
-Hiện trạng: giai đoạn 0 đến 3 đã làm trên nhánh `feature/nang-cap`. Chưa thử với sandbox thật của VNPAY, mới thử bằng trang giả lập trong ứng dụng.
+Hiện trạng: giai đoạn 0 đến 4A đã làm trên nhánh `feature/nang-cap`. Chưa thử với sandbox thật của VNPAY, mới thử bằng trang giả lập trong ứng dụng.
 Đích đến: hộ dân thanh toán online, hệ thống tự gạch nợ, kế toán chỉ xử lý ngoại lệ. Phần thanh toán dùng **VNPAY sandbox**, không cần API ngân hàng thật.
 
 | Giai đoạn | Nội dung | Vì sao ở vị trí này | Trạng thái |
@@ -9,7 +9,7 @@ Hiện trạng: giai đoạn 0 đến 3 đã làm trên nhánh `feature/nang-cap
 | 1 | Nền tảng: migration, test, CI, nâng phiên bản | Cần có trước khi làm thanh toán | Xong |
 | 2 | Khoản phải thu (công nợ) | Chưa có thứ để gắn mã thanh toán | Xong |
 | 3 | Thanh toán online: VNPAY sandbox, IPN, đối soát | Mục tiêu chính | Xong, còn thử sandbox thật |
-| 4A | Cổng cư dân: người dân tự vào web nộp tiền | Dùng thẳng phần VNPAY của giai đoạn 3 | **Đang làm**, xong bước 4/5 |
+| 4A | Cổng cư dân: người dân tự vào web nộp tiền | Dùng thẳng phần VNPAY của giai đoạn 3 | Xong code, còn thử bằng điện thoại thật |
 | 4B | Thông báo, báo cáo, nhập liệu | Dùng dữ liệu từ giai đoạn 2 và 3 | Chưa làm |
 | 5 | Mở rộng | Khi có nhu cầu thật | Chưa làm |
 
@@ -165,7 +165,7 @@ com.example.quanlydancu.payment
 
 ## Giai đoạn 4A: Cổng cư dân, người dân tự vào web nộp tiền
 
-**Đang làm.** Bước 1 đến 4 đã xong, làm tiếp từ bước 5.
+**Đã có code và test tự động** cho cả năm bước. Còn thử với sandbox thật trên điện thoại (cuối bước 5), làm cùng "Việc còn lại" của giai đoạn 3.
 
 **Kết quả mong muốn:** cư dân mở web trên điện thoại, đăng nhập, thấy các khoản hộ mình phải nộp, bấm "Nộp tiền", trả qua VNPAY rồi thấy khoản chuyển thành "Đã nộp". Kế toán không phải làm gì.
 
@@ -239,10 +239,10 @@ Trước đó `VNPAY_RETURN_URL` trỏ về `/admin/thanh-toan/ket-qua`, trang c
 
 ### Bước 5: Chống trả hai lần và chuẩn bị đưa lên mạng
 
-- **Trả trùng:** cư dân bấm "Nộp tiền" ở hai tab có thể trả hai lần, khoản thành `NOP_THUA`. Nếu khoản đang có giao dịch `CHO`, hiện "Đang chờ kết quả" với nút "Kiểm tra lại", và hỏi lại trước khi cho tạo giao dịch mới.
-- **Dò mật khẩu:** đăng nhập hiện chưa giới hạn số lần thử. Thêm giới hạn trước khi cho người ngoài vào, ví dụ `limit_req` của nginx cho `/api/auth/login`.
+- **Trả trùng (đã xong):** cư dân bấm "Nộp tiền" ở hai tab có thể trả hai lần, khoản thành `NOP_THUA`. Nếu khoản đang có giao dịch `CHO`, hiện "Đang chờ kết quả" với nút "Kiểm tra lại", và hỏi lại trước khi cho tạo giao dịch mới.
+- **Dò mật khẩu (đã xong):** `frontend/nginx.conf` giới hạn `/api/auth/login` theo địa chỉ: 10 lần liền, sau đó 10 lần một phút. Chỉ có tác dụng khi đi qua nginx, nên không mở thẳng cổng 8080 ra ngoài.
 - **`VNPAY_GIA_LAP` phải là `false`** khi cho cư dân dùng: trang giả lập cho phép tự bấm "Thanh toán thành công".
-- **Thử bằng điện thoại thật:** chạy Docker Compose, mở tunnel HTTPS vào cổng 8088, đặt `VNPAY_RETURN_URL` và `CORS_ALLOWED_ORIGINS` theo địa chỉ tunnel. `docker-compose.yml` đang viết cứng hai biến này nên phải đổi thành đọc từ môi trường.
+- **Thử bằng điện thoại thật (chưa làm):** chạy Docker Compose, mở tunnel HTTPS vào cổng 8088, đặt `WEB_URL` theo địa chỉ tunnel. Các bước ở mục "Mở ra ngoài" của `README.md`.
 
 ### Test bắt buộc
 

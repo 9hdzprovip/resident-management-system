@@ -7,6 +7,7 @@ import com.example.quanlydancu.entity.HoKhau;
 import com.example.quanlydancu.entity.TaiKhoan;
 import com.example.quanlydancu.enums.KenhThanhToan;
 import com.example.quanlydancu.enums.LoaiThuPhi;
+import com.example.quanlydancu.enums.TrangThaiGiaoDich;
 import com.example.quanlydancu.enums.TrangThaiThuPhi;
 import com.example.quanlydancu.exception.NotFoundException;
 import com.example.quanlydancu.payment.ThanhToanVnpayService;
@@ -20,7 +21,9 @@ import org.springframework.security.authentication.InsufficientAuthenticationExc
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Dữ liệu cho cổng cư dân. Mọi hàm đều lấy hộ từ {@link #hoCuaToi}, không nhận hoKhauId từ client.
@@ -42,17 +45,22 @@ public class CuDanService {
     }
 
     public List<CuDanKhoanThuDto> khoanThu(Authentication auth) {
-        return thuPhiRepo.khoanBatBuocCuaHo(hoCuaToi(auth).getId()).stream().map(CuDanKhoanThuDto::tu).toList();
+        Long hoId = hoCuaToi(auth).getId();
+        Map<Long, String> dangCho = new HashMap<>(); // xếp theo id nên giữ lại giao dịch mới nhất
+        giaoDichRepo.findByThuPhiHoKhauIdAndKenhAndTrangThaiOrderByIdAsc(hoId, KenhThanhToan.VNPAY, TrangThaiGiaoDich.CHO)
+                .forEach(g -> dangCho.put(g.getThuPhi().getId(), g.getMaGiaoDich()));
+        return thuPhiRepo.khoanBatBuocCuaHo(hoId).stream()
+                .map(t -> CuDanKhoanThuDto.tu(t, dangCho.get(t.getId()))).toList();
     }
 
-    public ThanhToanVnpayService.KetQuaTao thanhToan(Long khoanId, String ip, Authentication auth) {
+    public ThanhToanVnpayService.KetQuaTao thanhToan(Long khoanId, boolean taoMoi, String ip, Authentication auth) {
         Long hoId = hoCuaToi(auth).getId();
         // Chỉ kiểm tra tồn tại, không nạp entity, để bước khoá dòng phía sau đọc trạng thái mới nhất
         if (!thuPhiRepo.existsByIdAndHoKhauIdAndTrangThaiNotAndDotThuPhiLoai(
                 khoanId, hoId, TrangThaiThuPhi.DA_HUY, LoaiThuPhi.BAT_BUOC)) {
             throw new NotFoundException("Không tìm thấy khoản thu " + khoanId);
         }
-        return thanhToan.taoChoKhoan(khoanId, ip, auth.getName());
+        return thanhToan.taoChoKhoan(khoanId, taoMoi, ip, auth.getName());
     }
 
     public CuDanGiaoDichDto kiemTra(String maGiaoDich, Authentication auth) {

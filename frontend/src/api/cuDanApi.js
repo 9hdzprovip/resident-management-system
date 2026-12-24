@@ -12,9 +12,12 @@ export const getKhoanThuCuaToi = async () => {
   return response.data;
 };
 
-/** Tạo giao dịch VNPAY cho một khoản. Trả về {maGiaoDich, url} */
-export const nopTien = async (khoanId) => {
-  const response = await apiClient.post(`/cu-dan/khoan-thu/${khoanId}/thanh-toan`);
+/**
+ * Tạo giao dịch VNPAY cho một khoản. Trả về {maGiaoDich, url}
+ * Khoản đang có giao dịch chờ kết quả thì backend từ chối, trừ khi taoMoi = true
+ */
+export const nopTien = async (khoanId, taoMoi = false) => {
+  const response = await apiClient.post(`/cu-dan/khoan-thu/${khoanId}/thanh-toan`, null, { params: { taoMoi } });
   return response.data;
 };
 

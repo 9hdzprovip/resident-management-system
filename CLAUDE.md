@@ -57,10 +57,10 @@ npm test           # Vitest; một file: npx vitest run src/utils/cccd.test.js
 
 **Frontend:** mỗi module có `src/api/<ten>Api.js` và `src/pages/admin/<ten>/`. Tên thư mục trang trùng với đường dẫn route, dạng kebab-case. Giao diện theo `DESIGN.md`: token ở `src/index.css`, class dùng chung ở `src/styles/ui.css`, component ở `src/components/ui/` (`DataTable`, `Modal`, `Field`, `HouseholdNumber`...); CSS của trang chỉ chứa bố cục riêng. Không dùng `alert()`/`confirm()` mà dùng `useFeedback()`; lỗi API hiển thị qua `apiErrorMessage` (`src/utils/apiError.js`). Đồng bộ tên chủ hộ giữa hộ khẩu và nhân khẩu, và việc tạo hộ kèm chủ hộ (có rollback), đang do `HoKhauPage`/`NhanKhauPage` làm bằng nhiều lời gọi API, không phải backend.
 
-URL backend đọc từ `VITE_API_BASE_URL`, CORS đọc từ `CORS_ALLOWED_ORIGINS`. `docker-compose.yml` chạy cả hệ thống sau nginx ở cổng 8088.
+URL backend đọc từ `VITE_API_BASE_URL`, CORS đọc từ `CORS_ALLOWED_ORIGINS`. `docker-compose.yml` chạy cả hệ thống sau nginx ở cổng 8088; đặt `WEB_URL` khi mở qua tunnel. Giới hạn đăng nhập nằm ở `frontend/nginx.conf`.
 
 ## Kế hoạch
 
-`docs/ROADMAP.md`: giai đoạn 0 đến 3 đã làm, còn thử với sandbox VNPAY thật và giai đoạn 4A (cổng cư dân, làm tiếp theo), 4B, 5. Đọc trước khi sửa phần thu phí.
+`docs/ROADMAP.md`: giai đoạn 0 đến 4A đã có code, còn thử với sandbox VNPAY thật và giai đoạn 4B, 5. Đọc trước khi sửa phần thu phí.
 
 Giao diện được làm bằng skill `impeccable`, không nằm trong repo. Cách cài ở mục "Làm tiếp trên máy khác" của `README.md`.

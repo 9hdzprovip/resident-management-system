@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getHoCuaToi, getKhoanThuCuaToi, nopTien } from "../../api/cuDanApi";
+import { getHoCuaToi, getKhoanThuCuaToi, kiemTraGiaoDichCuaToi, nopTien } from "../../api/cuDanApi";
 import EmptyState from "../../components/ui/EmptyState";
 import ErrorAlert from "../../components/ui/ErrorAlert";
 import HouseholdNumber from "../../components/ui/HouseholdNumber";
@@ -10,17 +10,18 @@ import TableSkeleton from "../../components/ui/TableSkeleton";
 import { useFeedback } from "../../components/ui/feedbackContext";
 import { apiErrorMessage } from "../../utils/apiError";
 import { formatDate, formatMoney } from "../../utils/format";
-import { paymentOf } from "../../utils/labels";
+import { paymentOf, transactionOf } from "../../utils/labels";
 import { datPhaiDoiMatKhau } from "../../utils/phien";
 import "./CuDanPage.css";
 
 function CuDanPage() {
   const navigate = useNavigate();
-  const { notify } = useFeedback();
+  const { notify, confirm } = useFeedback();
   const [ho, setHo] = useState(null);
   const [khoanThu, setKhoanThu] = useState([]);
   const [error, setError] = useState("");
   const [dangNop, setDangNop] = useState(null);
+  const [dangKiemTra, setDangKiemTra] = useState(null);
   const [lanTai, setLanTai] = useState(0);
   const taiLai = () => setLanTai((lan) => lan + 1);
 
@@ -62,14 +63,41 @@ function CuDanPage() {
   }, []);
 
   const handleNop = async (khoan) => {
+    const taoMoi = Boolean(khoan.maGiaoDichCho);
+    if (taoMoi) {
+      const accepted = await confirm({
+        title: "Nộp lại khoản này?",
+        message:
+          "Lần nộp trước chưa có kết quả. Nếu tài khoản ngân hàng của bạn đã bị trừ tiền thì đừng nộp lại, vì sẽ bị trả hai lần.",
+        confirmLabel: "Tôi chưa trả, nộp lại",
+        cancelLabel: "Để tôi chờ",
+        danger: false,
+      });
+      if (!accepted) return;
+    }
     setDangNop(khoan.id);
     try {
-      const { url } = await nopTien(khoan.id);
+      const { url } = await nopTien(khoan.id, taoMoi);
       window.location.assign(url);
     } catch (err) {
       notify(apiErrorMessage(err, "Không tạo được giao dịch. Vui lòng thử lại."), "error");
       setDangNop(null);
       taiLai();
+    }
+  };
+
+  const handleKiemTra = async (khoan) => {
+    setDangKiemTra(khoan.id);
+    try {
+      const { trangThai } = await kiemTraGiaoDichCuaToi(khoan.maGiaoDichCho);
+      if (trangThai === "THANH_CONG") notify("Đã nhận được tiền");
+      else if (trangThai === "CHO") notify("VNPAY chưa có kết quả. Vui lòng kiểm tra lại sau ít phút.");
+      else notify("Lần nộp trước không thành công, bạn có thể nộp lại.", "error");
+      taiLai();
+    } catch (err) {
+      notify(apiErrorMessage(err, "Không kiểm tra được. Vui lòng thử lại."), "error");
+    } finally {
+      setDangKiemTra(null);
     }
   };
 
@@ -119,14 +147,29 @@ function CuDanPage() {
                   <p>Tính cho {k.soNguoi} người</p>
                 </div>
                 <strong>{formatMoney(k.soTien)}</strong>
+                {k.maGiaoDichCho && (
+                  <div className="resident-pending">
+                    <StatusBadge status={{ ...transactionOf("CHO"), label: "Đang chờ kết quả" }} />
+                    <p>Nếu đã bị trừ tiền, bạn đừng nộp lại. Khoản này sẽ tự chuyển sang Đã nộp.</p>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() => handleKiemTra(k)}
+                      disabled={dangKiemTra !== null}
+                      aria-label={`Kiểm tra lại ${k.tenDot}`}
+                    >
+                      {dangKiemTra === k.id ? "Đang kiểm tra..." : "Kiểm tra lại"}
+                    </button>
+                  </div>
+                )}
                 <button
                   type="button"
-                  className="btn btn-primary"
+                  className={`btn ${k.maGiaoDichCho ? "btn-secondary" : "btn-primary"}`}
                   onClick={() => handleNop(k)}
                   disabled={dangNop !== null}
-                  aria-label={`Nộp tiền ${k.tenDot}`}
+                  aria-label={`${k.maGiaoDichCho ? "Nộp lại" : "Nộp tiền"} ${k.tenDot}`}
                 >
-                  {dangNop === k.id ? "Đang chuyển sang VNPAY..." : "Nộp tiền"}
+                  {dangNop === k.id ? "Đang chuyển sang VNPAY..." : k.maGiaoDichCho ? "Nộp lại" : "Nộp tiền"}
                 </button>
               </li>
             ))}

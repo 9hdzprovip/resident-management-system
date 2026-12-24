@@ -39,9 +39,12 @@ public class CuDanController {
 
     @PostMapping("/khoan-thu/{id}/thanh-toan")
     @PreAuthorize("hasAuthority('CU_DAN')")
-    @Operation(summary = "Tạo giao dịch và URL thanh toán VNPAY")
-    public ThanhToanVnpayService.KetQuaTao thanhToan(@PathVariable Long id, HttpServletRequest req, Authentication auth) {
-        return service.thanhToan(id, req.getRemoteAddr(), auth);
+    @Operation(summary = "Tạo giao dịch và URL thanh toán VNPAY",
+            description = "Khoản đang có giao dịch chờ kết quả thì trả 422, trừ khi gửi taoMoi=true")
+    public ThanhToanVnpayService.KetQuaTao thanhToan(@PathVariable Long id,
+                                                     @RequestParam(defaultValue = "false") boolean taoMoi,
+                                                     HttpServletRequest req, Authentication auth) {
+        return service.thanhToan(id, taoMoi, req.getRemoteAddr(), auth);
     }
 
     @PostMapping("/giao-dich/{maGiaoDich}/kiem-tra")
