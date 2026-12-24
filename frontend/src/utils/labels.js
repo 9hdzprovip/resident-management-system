@@ -25,6 +25,8 @@ export const PAYMENT = {
   DA_NOP: { label: "Đã nộp", icon: "check", tone: "green" },
   NOP_THUA: { label: "Nộp thừa", icon: "alert", tone: "yellow" },
   CHUA_NOP: { label: "Chưa nộp", icon: "clock", tone: "yellow" },
+  // Chỉ có ở giao diện: hộ chưa có khoản và không có ai phải tính phí trong đợt
+  KHONG_PHAI_NOP: { label: "Không phải nộp", icon: "minus" },
 };
 
 export const paymentOf = (trangThai) => PAYMENT[trangThai] ?? { label: trangThai, icon: "minus" };

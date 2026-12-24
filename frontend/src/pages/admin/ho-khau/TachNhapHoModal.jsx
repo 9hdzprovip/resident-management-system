@@ -166,8 +166,8 @@ function TachNhapHoModal({ hoKhau, hoKhaus, onClose, onDone }) {
 
           <p className="account-note">
             {laTach
-              ? "Khoản thu đã chốt của hộ cũ không đổi. Nếu có đợt đang thu, hộ mới vẫn hiện là chưa nộp, kế toán cần kiểm tra để không thu trùng."
-              : `Hộ ${hoKhau.soHoKhau} sẽ được đóng và tài khoản cư dân của hộ mất hiệu lực. Nếu có đợt đang thu mà hộ này đã nộp, kế toán cần kiểm tra để không thu trùng.`}
+              ? "Khoản thu đã chốt của hộ cũ không đổi. Người đã được tính trong khoản đó không bị tính lại ở hộ mới."
+              : `Hộ ${hoKhau.soHoKhau} sẽ được đóng và tài khoản cư dân của hộ mất hiệu lực. Người đã được tính phí ở hộ này không bị tính lại ở hộ nhận trong cùng đợt.`}
           </p>
         </div>
         <ErrorAlert message={error} />
