@@ -18,6 +18,7 @@ import { calculateAge, validateCccd } from "../../../utils/cccd";
 import { formatDate, formatNumber, normalizeText } from "../../../utils/format";
 import { apiErrorMessage } from "../../../utils/apiError";
 import CapTaiKhoanModal from "./CapTaiKhoanModal";
+import NhapExcelModal from "./NhapExcelModal";
 import TachNhapHoModal from "./TachNhapHoModal";
 import "./HoKhauPage.css";
 
@@ -51,6 +52,7 @@ function HoKhauPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [taiKhoanMoi, setTaiKhoanMoi] = useState(null);
   const [hoTachNhap, setHoTachNhap] = useState(null);
+  const [dangNhapExcel, setDangNhapExcel] = useState(false);
   const role = localStorage.getItem("role");
   const canEdit = role === "ADMIN" || role === "TOTRUONG";
 
@@ -268,10 +270,16 @@ function HoKhauPage() {
         </button>
         <DownloadButton onDownload={xuatHoKhau}>Xuất Excel</DownloadButton>
         {canEdit && (
-          <button type="button" className="btn btn-primary" onClick={() => handleOpenModal()}>
-            <Icon name="plus" />
-            Thêm hộ khẩu
-          </button>
+          <>
+            <button type="button" className="btn btn-secondary" onClick={() => setDangNhapExcel(true)}>
+              <Icon name="upload" />
+              Nhập Excel
+            </button>
+            <button type="button" className="btn btn-primary" onClick={() => handleOpenModal()}>
+              <Icon name="plus" />
+              Thêm hộ khẩu
+            </button>
+          </>
         )}
       </PageHeader>
 
@@ -315,6 +323,17 @@ function HoKhauPage() {
             }
           />
         )
+      )}
+
+      {dangNhapExcel && (
+        <NhapExcelModal
+          onClose={() => setDangNhapExcel(false)}
+          onDone={(message) => {
+            setDangNhapExcel(false);
+            notify(message);
+            loadHoKhaus();
+          }}
+        />
       )}
 
       {hoTachNhap && (
