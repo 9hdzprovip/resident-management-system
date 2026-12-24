@@ -85,19 +85,6 @@ export const createThuPhiHoKhau = async (data) => {
 };
 
 /**
- * Cập nhật bản ghi thu phí (ADMIN, KETOAN)
- * PUT /api/thu-phi-ho-khau/{id}
- * Chỉ hỗ trợ chỉnh sửa: ngày thu và ghi chú
- * @param {number} id - ID thu phí
- * @param {Object} data - ThuPhiHoKhauRequestDto {ngayThu, ghiChu}
- * @returns {Promise<ThuPhiHoKhauResponseDto>}
- */
-export const updateThuPhiHoKhau = async (id, data) => {
-  const response = await apiClient.put(`/thu-phi-ho-khau/${id}`, data);
-  return response.data;
-};
-
-/**
  * Xóa bản ghi thu phí (ADMIN, KETOAN)
  * DELETE /api/thu-phi-ho-khau/{id}
  * @param {number} id - ID thu phí

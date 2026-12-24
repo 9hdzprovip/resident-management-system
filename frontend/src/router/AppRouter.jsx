@@ -11,6 +11,8 @@ import NhanKhauPage from "../pages/admin/nhan-khau/NhanKhauPage";
 import BienDongPage from "../pages/admin/bien-dong/BienDongPage";
 import DotThuPhiPage from "../pages/admin/dot-thu-phi/DotThuPhiPage";
 import ThuPhiHoKhauPage from "../pages/admin/thu-phi-ho-khau/ThuPhiHoKhauPage";
+import DoiSoatPage from "../pages/admin/doi-soat/DoiSoatPage";
+import KetQuaThanhToanPage from "../pages/admin/thanh-toan/KetQuaThanhToanPage";
 
 function AppRouter() {
   return (
@@ -38,6 +40,11 @@ function AppRouter() {
             <Route path="bien-dong" element={<BienDongPage />} />
             <Route path="dot-thu-phi" element={<DotThuPhiPage />} />
             <Route path="thu-phi-ho-khau" element={<ThuPhiHoKhauPage />} />
+          </Route>
+
+          <Route element={<RequireRole roles={["ADMIN", "KETOAN"]} />}>
+            <Route path="doi-soat" element={<DoiSoatPage />} />
+            <Route path="thanh-toan/ket-qua" element={<KetQuaThanhToanPage />} />
           </Route>
 
           <Route element={<RequireRole roles={["ADMIN"]} />}>

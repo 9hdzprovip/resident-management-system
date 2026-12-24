@@ -1,0 +1,42 @@
+.ket-qua-page {
+  max-width: 480px;
+  margin: 40px auto;
+  padding: 30px;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  text-align: center;
+}
+
+.ket-qua-page h1 {
+  margin: 0 0 20px;
+  font-size: 24px;
+  color: #1e56a0;
+}
+
+.ket-qua-page h1.ket-qua-THANH_CONG {
+  color: #1e7e34;
+}
+
+.ket-qua-page h1.ket-qua-THAT_BAI {
+  color: #c82333;
+}
+
+.ket-qua-page dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 20px;
+  margin: 0 0 24px;
+  text-align: left;
+}
+
+.ket-qua-page dt {
+  color: #666;
+}
+
+.ket-qua-page dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

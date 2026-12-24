@@ -622,3 +622,22 @@
   background: #ccc;
   cursor: not-allowed;
 }
+
+.status-NOP_THUA {
+  background: #dc3545;
+  color: white;
+}
+
+.btn-vnpay {
+  background: #005baa;
+  color: white;
+}
+
+.btn-vnpay:hover {
+  background: #00477f;
+}
+
+.btn-vnpay:disabled {
+  background: #ccc;
+  cursor: not-allowed;
+}

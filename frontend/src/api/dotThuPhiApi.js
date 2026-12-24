@@ -35,3 +35,13 @@ export const deleteDotThuPhi = async (id) => {
   const response = await apiClient.delete(`/dot-thu-phi/${id}`);
   return response.data;
 };
+
+/**
+ * Phát hành đợt thu bắt buộc: chốt số tiền cho các hộ chưa có khoản (ADMIN, KETOAN)
+ * POST /api/dot-thu-phi/{id}/phat-hanh
+ * @returns {Promise<{soKhoanDaTao: number}>}
+ */
+export const phatHanhDotThuPhi = async (id) => {
+  const response = await apiClient.post(`/dot-thu-phi/${id}/phat-hanh`);
+  return response.data;
+};

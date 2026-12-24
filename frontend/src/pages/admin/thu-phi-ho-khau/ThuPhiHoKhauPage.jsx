@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   createThuPhiHoKhau,
   deleteThuPhiHoKhau,
@@ -7,13 +8,15 @@ import {
   getThuPhiByDot,
 } from "../../../api/thuPhiHoKhauApi";
 import { getAllHoKhau } from "../../../api/hoKhauApi";
-import { getAllDotThuPhi } from "../../../api/dotThuPhiApi";
+import { getAllDotThuPhi, phatHanhDotThuPhi } from "../../../api/dotThuPhiApi";
+import { taoThanhToanVnpay } from "../../../api/thanhToanApi";
 import "./ThuPhiHoKhauPage.css";
 
 function ThuPhiHoKhauPage() {
   const [dotThuPhis, setDotThuPhis] = useState([]);
   const [hoKhaus, setHoKhaus] = useState([]);
-  const [selectedDotId, setSelectedDotId] = useState("");
+  const [searchParams] = useSearchParams();
+  const [selectedDotId, setSelectedDotId] = useState(searchParams.get("dot") || "");
   const [selectedDot, setSelectedDot] = useState(null);
   const [overview, setOverview] = useState(null);
   const [thuPhiRecords, setThuPhiRecords] = useState([]);
@@ -197,6 +200,33 @@ function ThuPhiHoKhauPage() {
     }
   };
 
+  const handleThanhToanVnpay = async (item) => {
+    try {
+      setIsSubmitting(true);
+      const { url } = await taoThanhToanVnpay(item.hoKhauId, Number(selectedDotId));
+      window.location.assign(url);
+    } catch (err) {
+      alert(err.response?.data?.message || "Không tạo được giao dịch VNPAY");
+      setIsSubmitting(false);
+    }
+  };
+
+  const handlePhatHanh = async () => {
+    if (!window.confirm("Phát hành sẽ chốt số tiền phải nộp cho các hộ chưa có khoản thu trong đợt này. Tiếp tục?")) {
+      return;
+    }
+    try {
+      setIsSubmitting(true);
+      const { soKhoanDaTao } = await phatHanhDotThuPhi(selectedDotId);
+      alert(soKhoanDaTao > 0 ? `Đã chốt số tiền cho ${soKhoanDaTao} hộ` : "Mọi hộ có nhân khẩu đều đã được chốt số tiền");
+      loadDataForDot(selectedDotId);
+    } catch (err) {
+      alert(err.response?.data?.message || "Không thể phát hành đợt thu");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleOpenViewBatBuoc = (item) => {
     setEditingItem(item);
     setModalMode("view_bat_buoc");
@@ -297,6 +327,7 @@ function ThuPhiHoKhauPage() {
     const labels = {
       DA_NOP: "Đã nộp",
       CHUA_NOP: "Chưa nộp",
+      NOP_THUA: "Nộp thừa",
     };
     return labels[trangThai] || trangThai;
   };
@@ -391,7 +422,7 @@ function ThuPhiHoKhauPage() {
     const filteredHouseholds = households.filter((hk) => {
       const matchStatus =
         statusFilter === "ALL" ||
-        (statusFilter === "DA_NOP" && hk.trangThai === "DA_NOP") ||
+        (statusFilter === "DA_NOP" && hk.trangThai !== "CHUA_NOP") ||
         (statusFilter === "CHUA_NOP" && hk.trangThai === "CHUA_NOP");
 
       const keyword = searchTerm.trim().toLowerCase();
@@ -459,7 +490,7 @@ function ThuPhiHoKhauPage() {
                     </span>
                   </td>
                   <td style={{ textAlign: "right" }}>
-                    {hk.trangThai === "DA_NOP" && hk.tongPhi
+                    {hk.tongPhi
                       ? hk.tongPhi.toLocaleString("vi-VN") + " đ"
                       : "-"}
                   </td>
@@ -471,13 +502,32 @@ function ThuPhiHoKhauPage() {
                   {canEdit && (
                     <td style={{ textAlign: "center" }}>
                       {hk.trangThai === "CHUA_NOP" ? (
-                        <button
-                          className="btn-thu-phi"
-                          onClick={() => handleOpenThuPhiBatBuoc(hk)}
-                          disabled={isSubmitting}
-                        >
-                          Thu phí
-                        </button>
+                        <div className="action-buttons">
+                          <button
+                            className="btn-thu-phi"
+                            onClick={() => handleOpenThuPhiBatBuoc(hk)}
+                            disabled={isSubmitting}
+                          >
+                            Thu phí
+                          </button>
+                          <button
+                            className="btn-vnpay"
+                            onClick={() => handleThanhToanVnpay(hk)}
+                            disabled={isSubmitting || !hk.tongPhi}
+                          >
+                            VNPAY
+                          </button>
+                          {hk.id && (
+                            <button
+                              className="btn-delete"
+                              onClick={() => handleDeleteBatBuoc(hk)}
+                              disabled={isSubmitting}
+                              title="Hủy khoản đã chốt để tính lại theo nhân khẩu hiện tại"
+                            >
+                              Hủy
+                            </button>
+                          )}
+                        </div>
                       ) : (
                         <div className="action-buttons">
                           <button
@@ -854,6 +904,11 @@ function ThuPhiHoKhauPage() {
           {canEdit && selectedDot?.loai === "TU_NGUYEN" && (
             <button className="btn-add" onClick={handleOpenCreateTuNguyen}>
               + Thêm khoản thu
+            </button>
+          )}
+          {canEdit && selectedDot?.loai === "BAT_BUOC" && (
+            <button className="btn-add" onClick={handlePhatHanh} disabled={isSubmitting}>
+              Phát hành đợt thu
             </button>
           )}
           <button className="btn-refresh" onClick={handleRefresh} disabled={!selectedDotId}>
