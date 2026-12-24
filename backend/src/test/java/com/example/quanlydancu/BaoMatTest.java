@@ -44,7 +44,7 @@ class BaoMatTest extends IntegrationTest {
     @Test
     void tokenHetHanTra401() throws Exception {
         String cu = new JwtUtil("a2hvYS1jaGktZHVuZy1jaG8tdGVzdC1raG9uZy1kdW5nLXRoYXQtMTIzNDU2", Duration.ofSeconds(-60))
-                .generateToken("admin", "ADMIN");
+                .generateToken("admin", "ADMIN", null);
         mvc.perform(MockMvcRequestBuilders.get("/api/ho-khau").header("Authorization", "Bearer " + cu)).andExpect(status().isUnauthorized());
     }
 

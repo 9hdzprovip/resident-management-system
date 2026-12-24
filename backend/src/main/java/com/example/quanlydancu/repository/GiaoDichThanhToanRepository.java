@@ -18,6 +18,8 @@ public interface GiaoDichThanhToanRepository extends JpaRepository<GiaoDichThanh
 
     Optional<GiaoDichThanhToan> findByKenhAndMaGiaoDich(KenhThanhToan kenh, String maGiaoDich);
 
+    boolean existsByKenhAndMaGiaoDichAndThuPhiHoKhauId(KenhThanhToan kenh, String maGiaoDich, Long hoKhauId);
+
     /** Khoá dòng để IPN gửi trùng cùng lúc chỉ được xử lý một lần. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT g FROM GiaoDichThanhToan g WHERE g.kenh = :kenh AND g.maGiaoDich = :ma")

@@ -1,0 +1,82 @@
+package com.example.quanlydancu.service;
+
+import com.example.quanlydancu.dto.response.CuDanGiaoDichDto;
+import com.example.quanlydancu.dto.response.CuDanHoDto;
+import com.example.quanlydancu.dto.response.CuDanKhoanThuDto;
+import com.example.quanlydancu.entity.HoKhau;
+import com.example.quanlydancu.entity.TaiKhoan;
+import com.example.quanlydancu.enums.KenhThanhToan;
+import com.example.quanlydancu.enums.LoaiThuPhi;
+import com.example.quanlydancu.enums.TrangThaiThuPhi;
+import com.example.quanlydancu.exception.NotFoundException;
+import com.example.quanlydancu.payment.ThanhToanVnpayService;
+import com.example.quanlydancu.repository.GiaoDichThanhToanRepository;
+import com.example.quanlydancu.repository.HoKhauRepository;
+import com.example.quanlydancu.repository.TaiKhoanRepository;
+import com.example.quanlydancu.repository.ThuPhiHoKhauRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.InsufficientAuthenticationException;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+/**
+ * Dữ liệu cho cổng cư dân. Mọi hàm đều lấy hộ từ {@link #hoCuaToi}, không nhận hoKhauId từ client.
+ * Khoản và giao dịch của hộ khác trả 404 để không lộ là mã đó có tồn tại.
+ */
+@Service
+@RequiredArgsConstructor
+public class CuDanService {
+
+    private final TaiKhoanRepository taiKhoanRepo;
+    private final HoKhauRepository hoKhauRepo;
+    private final ThuPhiHoKhauRepository thuPhiRepo;
+    private final GiaoDichThanhToanRepository giaoDichRepo;
+    private final ThanhToanVnpayService thanhToan;
+
+    public CuDanHoDto ho(Authentication auth) {
+        HoKhau ho = hoCuaToi(auth);
+        return new CuDanHoDto(ho.getSoHoKhau(), ho.getTenChuHo(), ho.getDiaChi());
+    }
+
+    public List<CuDanKhoanThuDto> khoanThu(Authentication auth) {
+        return thuPhiRepo.khoanBatBuocCuaHo(hoCuaToi(auth).getId()).stream().map(CuDanKhoanThuDto::tu).toList();
+    }
+
+    public ThanhToanVnpayService.KetQuaTao thanhToan(Long khoanId, String ip, Authentication auth) {
+        Long hoId = hoCuaToi(auth).getId();
+        // Chỉ kiểm tra tồn tại, không nạp entity, để bước khoá dòng phía sau đọc trạng thái mới nhất
+        if (!thuPhiRepo.existsByIdAndHoKhauIdAndTrangThaiNotAndDotThuPhiLoai(
+                khoanId, hoId, TrangThaiThuPhi.DA_HUY, LoaiThuPhi.BAT_BUOC)) {
+            throw new NotFoundException("Không tìm thấy khoản thu " + khoanId);
+        }
+        return thanhToan.taoChoKhoan(khoanId, ip, auth.getName());
+    }
+
+    public CuDanGiaoDichDto kiemTra(String maGiaoDich, Authentication auth) {
+        Long hoId = hoCuaToi(auth).getId();
+        if (!giaoDichRepo.existsByKenhAndMaGiaoDichAndThuPhiHoKhauId(KenhThanhToan.VNPAY, maGiaoDich, hoId)) {
+            throw new NotFoundException("Không tìm thấy giao dịch " + maGiaoDich);
+        }
+        return CuDanGiaoDichDto.tu(thanhToan.kiemTra(maGiaoDich));
+    }
+
+    /**
+     * Đọc lại DB ở mỗi request, nên tài khoản hoặc hộ bị xoá là mất quyền ngay dù JWT còn hạn.
+     * Tìm theo id tài khoản chứ không theo tên, vì số hộ khẩu đã xoá có thể được cấp lại cho hộ khác.
+     */
+    private HoKhau hoCuaToi(Authentication auth) {
+        TaiKhoan tk = auth.getDetails() instanceof Long id ? taiKhoanRepo.findById(id).orElse(null) : null;
+        HoKhau ho = tk == null || tk.getHoKhauId() == null ? null
+                : hoKhauRepo.findByIdAndNgayXoaIsNull(tk.getHoKhauId()).orElse(null);
+        if (ho == null) {
+            throw new InsufficientAuthenticationException("Tài khoản không còn hiệu lực, vui lòng đăng nhập lại");
+        }
+        if (tk.isPhaiDoiMatKhau()) {
+            throw new AccessDeniedException("Vui lòng đổi mật khẩu tạm trước khi tiếp tục");
+        }
+        return ho;
+    }
+}

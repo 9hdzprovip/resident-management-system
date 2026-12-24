@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -35,11 +36,15 @@ public class ThanhToanVnpayService {
     public record KetQuaTao(String maGiaoDich, String url) {}
 
     @Transactional
-    public KetQuaTao tao(Long hoKhauId, Long dotThuPhiId, String payUrl, String ip, String nguoiTao) {
-        if (!cauHinh.daCauHinh()) {
-            throw new BusinessException("Chưa cấu hình VNPAY trên máy chủ");
-        }
-        Long khoanId = thuPhiService.layHoacTaoKhoanBatBuoc(hoKhauId, dotThuPhiId).getId();
+    public KetQuaTao tao(Long hoKhauId, Long dotThuPhiId, String ip, String nguoiTao) {
+        kiemTraCauHinh();
+        return taoChoKhoan(thuPhiService.layHoacTaoKhoanBatBuoc(hoKhauId, dotThuPhiId).getId(), ip, nguoiTao);
+    }
+
+    /** Tạo giao dịch cho khoản đã có. Người gọi phải kiểm tra trước là người dùng được trả khoản này. */
+    @Transactional
+    public KetQuaTao taoChoKhoan(Long khoanId, String ip, String nguoiTao) {
+        kiemTraCauHinh();
         ThuPhiHoKhau khoan = thuPhiRepo.khoaTheoId(khoanId).orElseThrow();
         if (khoan.getTrangThai() != TrangThaiThuPhi.CHUA_NOP) {
             throw new BusinessException("Khoản này đã được nộp");
@@ -56,7 +61,19 @@ public class ThanhToanVnpayService {
                 .ngayTao(LocalDateTime.now(VnpayGateway.GIO_VN))
                 .nguoiThucHien(nguoiTao)
                 .build());
-        return new KetQuaTao(gd.getMaGiaoDich(), vnpay.taoUrlThanhToan(gd, payUrl, ip));
+        return new KetQuaTao(gd.getMaGiaoDich(), vnpay.taoUrlThanhToan(gd, payUrl(), ip));
+    }
+
+    private void kiemTraCauHinh() {
+        if (!cauHinh.daCauHinh()) {
+            throw new BusinessException("Chưa cấu hình VNPAY trên máy chủ");
+        }
+    }
+
+    private String payUrl() {
+        return cauHinh.giaLap()
+                ? ServletUriComponentsBuilder.fromCurrentContextPath().path(GiaLapVnpayController.DUONG_DAN).toUriString()
+                : cauHinh.payUrl();
     }
 
     /**

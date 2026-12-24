@@ -31,6 +31,10 @@ class PhanQuyenTest extends IntegrationTest {
             "DELETE, /api/thu-phi-ho-khau/999, ADMIN KETOAN",
             "GET,    /api/bien-dong,           ADMIN TOTRUONG KETOAN",
             "POST,   /api/ho-khau/999/tai-khoan, ADMIN",
+            "GET,    /api/cu-dan/ho,           CU_DAN",
+            "GET,    /api/cu-dan/khoan-thu,    CU_DAN",
+            "POST,   /api/cu-dan/khoan-thu/999/thanh-toan, CU_DAN",
+            "POST,   /api/cu-dan/giao-dich/999/kiem-tra,   CU_DAN",
     })
     void chiVaiTroDuocPhepMoiGoiDuoc(String method, String url, String duocPhep) throws Exception {
         for (String vaiTro : new String[]{"ADMIN", "TOTRUONG", "KETOAN", "CU_DAN"}) {

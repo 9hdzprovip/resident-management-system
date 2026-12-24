@@ -24,11 +24,13 @@ public class JwtUtil {
         this.thoiHan = thoiHan;
     }
 
-    public String generateToken(String username, String role) {
+    /** {@code taiKhoanId} để cổng cư dân nhận ra token của tài khoản cũ khi tên đăng nhập được cấp lại. */
+    public String generateToken(String username, String role, Long taiKhoanId) {
         long now = System.currentTimeMillis();
         return Jwts.builder()
                 .subject(username)
                 .claim("role", role)
+                .claim("tk", taiKhoanId)
                 .issuedAt(new Date(now))
                 .expiration(new Date(now + thoiHan.toMillis()))
                 .signWith(key, Jwts.SIG.HS256)

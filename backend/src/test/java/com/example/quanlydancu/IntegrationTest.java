@@ -61,9 +61,14 @@ public abstract class IntegrationTest {
 
     /** Gọi API với vai trò cho trước; {@code vaiTro = null} là chưa đăng nhập. */
     protected ResultActions goi(String vaiTro, HttpMethod method, String url, Object body) throws Exception {
+        return goiToken(vaiTro == null ? null : jwtUtil.generateToken(vaiTro.toLowerCase(), vaiTro, null),
+                method, url, body);
+    }
+
+    protected ResultActions goiToken(String token, HttpMethod method, String url, Object body) throws Exception {
         MockHttpServletRequestBuilder req = request(method, url).characterEncoding(StandardCharsets.UTF_8);
-        if (vaiTro != null) {
-            req.header("Authorization", "Bearer " + jwtUtil.generateToken(vaiTro.toLowerCase(), vaiTro));
+        if (token != null) {
+            req.header("Authorization", "Bearer " + token);
         }
         if (body != null) {
             req.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body));
@@ -96,6 +101,28 @@ public abstract class IntegrationTest {
     protected long taoHo(String soHoKhau) throws Exception {
         return doc(post("/api/ho-khau", Map.of("soHoKhau", soHoKhau, "tenChuHo", "Chủ " + soHoKhau, "diaChi", "Hà Nội"))
                 .andExpect(status().isCreated())).get("id").asLong();
+    }
+
+    /** Cấp tài khoản cư dân cho hộ, trả về mật khẩu tạm. */
+    protected String capMatKhau(long hoId) throws Exception {
+        return doc(post("/api/ho-khau/" + hoId + "/tai-khoan", null).andExpect(status().isOk()))
+                .get("matKhauTam").asText();
+    }
+
+    protected ResultActions dangNhap(String ten, String matKhau) throws Exception {
+        return goi(null, HttpMethod.POST, "/api/auth/login", Map.of("username", ten, "password", matKhau));
+    }
+
+    protected ResultActions doiMatKhau(String token, String cu, String moi) throws Exception {
+        return goiToken(token, HttpMethod.POST, "/api/auth/doi-mat-khau", Map.of("matKhauCu", cu, "matKhauMoi", moi));
+    }
+
+    /** Cấp tài khoản, đăng nhập và đổi mật khẩu tạm, trả về token dùng được ngay. */
+    protected String tokenCuDan(long hoId, String soHoKhau) throws Exception {
+        String tam = capMatKhau(hoId);
+        String token = doc(dangNhap(soHoKhau, tam).andExpect(status().isOk())).get("token").asText();
+        doiMatKhau(token, tam, "mat-khau-moi").andExpect(status().isNoContent());
+        return token;
     }
 
     protected Map<String, Object> nguoiLon(long hoKhauId) {

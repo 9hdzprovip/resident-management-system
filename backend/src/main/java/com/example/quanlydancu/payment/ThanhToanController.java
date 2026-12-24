@@ -16,7 +16,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -29,7 +28,6 @@ import java.util.Map;
 @Tag(name = "Thanh toán", description = "Thanh toán online qua VNPAY và đối soát")
 public class ThanhToanController {
 
-    private final VnpayProperties cauHinh;
     private final VnpayGateway vnpay;
     private final ThanhToanVnpayService service;
     private final GiaoDichThanhToanRepository giaoDichRepo;
@@ -42,10 +40,7 @@ public class ThanhToanController {
     @Operation(summary = "Tạo URL thanh toán VNPAY cho khoản thu bắt buộc của một hộ")
     public ThanhToanVnpayService.KetQuaTao tao(@Valid @RequestBody TaoThanhToanDto dto,
                                                HttpServletRequest req, Authentication auth) {
-        String payUrl = cauHinh.giaLap()
-                ? ServletUriComponentsBuilder.fromContextPath(req).path(GiaLapVnpayController.DUONG_DAN).toUriString()
-                : cauHinh.payUrl();
-        return service.tao(dto.hoKhauId(), dto.dotThuPhiId(), payUrl, req.getRemoteAddr(), auth.getName());
+        return service.tao(dto.hoKhauId(), dto.dotThuPhiId(), req.getRemoteAddr(), auth.getName());
     }
 
     @PostMapping("/api/thanh-toan/{maGiaoDich}/kiem-tra")

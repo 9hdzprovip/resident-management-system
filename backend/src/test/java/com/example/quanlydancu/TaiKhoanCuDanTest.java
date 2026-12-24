@@ -1,12 +1,8 @@
 package com.example.quanlydancu;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import java.util.Map;
 
@@ -16,22 +12,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class TaiKhoanCuDanTest extends IntegrationTest {
-
-    private String capMatKhau(long hoId) throws Exception {
-        JsonNode kq = doc(post("/api/ho-khau/" + hoId + "/tai-khoan", null).andExpect(status().isOk()));
-        return kq.get("matKhauTam").asText();
-    }
-
-    private ResultActions dangNhap(String ten, String matKhau) throws Exception {
-        return goi(null, HttpMethod.POST, "/api/auth/login", Map.of("username", ten, "password", matKhau));
-    }
-
-    private ResultActions doiMatKhau(String token, String cu, String moi) throws Exception {
-        return mvc.perform(MockMvcRequestBuilders.post("/api/auth/doi-mat-khau")
-                .header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(Map.of("matKhauCu", cu, "matKhauMoi", moi))));
-    }
 
     @Test
     void capTaiKhoanRoiDoiMatKhau() throws Exception {

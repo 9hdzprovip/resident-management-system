@@ -9,7 +9,7 @@ Hiện trạng: giai đoạn 0 đến 3 đã làm trên nhánh `feature/nang-cap
 | 1 | Nền tảng: migration, test, CI, nâng phiên bản | Cần có trước khi làm thanh toán | Xong |
 | 2 | Khoản phải thu (công nợ) | Chưa có thứ để gắn mã thanh toán | Xong |
 | 3 | Thanh toán online: VNPAY sandbox, IPN, đối soát | Mục tiêu chính | Xong, còn thử sandbox thật |
-| 4A | Cổng cư dân: người dân tự vào web nộp tiền | Dùng thẳng phần VNPAY của giai đoạn 3 | **Đang làm**, xong bước 1/5 |
+| 4A | Cổng cư dân: người dân tự vào web nộp tiền | Dùng thẳng phần VNPAY của giai đoạn 3 | **Đang làm**, xong bước 2/5 |
 | 4B | Thông báo, báo cáo, nhập liệu | Dùng dữ liệu từ giai đoạn 2 và 3 | Chưa làm |
 | 5 | Mở rộng | Khi có nhu cầu thật | Chưa làm |
 
@@ -74,7 +74,7 @@ Chưa đăng ký sandbox thì đặt `VNPAY_GIA_LAP=true` trong `backend/.env`: 
 
 ### Chuẩn bị
 
-1. Đăng ký merchant test tại `https://sandbox.vnpayment.vn/devreg/`, nhận `vnp_TmnCode` và `vnp_HashSecret` qua email.
+1. Đăng ký merchant test tại `https://sandbox.vnpayment.vn/devreg/` (tự chuyển sang `pay.vnpaytest.vn/dev-registration`), nhận `vnp_TmnCode` và `vnp_HashSecret` qua email. Form không hỏi giấy tờ doanh nghiệp, chỉ cần bốn ô, đều bắt buộc: tên website, địa chỉ website, email, IPN URL công khai.
 2. Đặt vào biến môi trường, không commit:
    ```properties
    VNPAY_TMN_CODE=
@@ -82,7 +82,7 @@ Chưa đăng ký sandbox thì đặt `VNPAY_GIA_LAP=true` trong `backend/.env`: 
    VNPAY_PAY_URL=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
    VNPAY_RETURN_URL=http://localhost:5173/admin/thanh-toan/ket-qua
    ```
-   Một số repo gần đây dùng tên miền `sandbox.vnpaytest.vn`, chưa thấy VNPAY xác nhận. **Lấy URL đúng như trong email đăng ký.**
+   Tên miền `vnpaytest.vn` là của VNPAY (trang đăng ký chính thức chuyển sang đó), nên URL thanh toán có thể khác mẫu trên. **Lấy URL đúng như trong email đăng ký.**
 3. Mở tunnel HTTPS (ngrok hoặc cloudflared) vào cổng 8080 và khai báo URL IPN với VNPAY. Không có tunnel thì vẫn thử được bằng cách hỏi trạng thái qua `querydr`.
 
 ### Thẻ test
@@ -165,7 +165,7 @@ com.example.quanlydancu.payment
 
 ## Giai đoạn 4A: Cổng cư dân, người dân tự vào web nộp tiền
 
-**Đang làm.** Bước 1 đã xong, làm tiếp từ bước 2.
+**Đang làm.** Bước 1 và 2 đã xong, làm tiếp từ bước 3.
 
 **Kết quả mong muốn:** cư dân mở web trên điện thoại, đăng nhập, thấy các khoản hộ mình phải nộp, bấm "Nộp tiền", trả qua VNPAY rồi thấy khoản chuyển thành "Đã nộp". Kế toán không phải làm gì.
 
@@ -185,7 +185,7 @@ Phần VNPAY, gạch nợ và đối soát ở giai đoạn 3 dùng lại nguyê
 
 ### Bước 1: Tài khoản cư dân (backend)
 
-**Đã xong**, trừ việc `/api/cu-dan/**` từ chối khi chưa đổi mật khẩu tạm: làm cùng các API đó ở bước 2.
+**Đã xong.**
 
 - Migration `V7__tai_khoan_cu_dan.sql`: thêm `ho_khau_id` (khoá ngoại tới `ho_khau`) và `phai_doi_mat_khau` vào `tai_khoan`; `CHECK` để `ho_khau_id` có giá trị khi và chỉ khi vai trò là `CU_DAN`; unique index trên `ho_khau_id`. Sửa entity `TaiKhoan` cho khớp vì `ddl-auto=validate`.
 - `POST /api/ho-khau/{id}/tai-khoan` (ADMIN): tạo tài khoản `CU_DAN` với mật khẩu tạm ngẫu nhiên và trả mật khẩu về **đúng một lần**. Gọi lại khi đã có tài khoản thì cấp mật khẩu tạm mới.
@@ -194,6 +194,8 @@ Phần VNPAY, gạch nợ và đối soát ở giai đoạn 3 dùng lại nguyê
 - Xoá hộ khẩu thì xoá luôn tài khoản cư dân của hộ. Số hộ khẩu đã xoá được phép dùng lại, nên giữ tài khoản cũ sẽ trùng tên đăng nhập, và chủ cũ vẫn đăng nhập được.
 
 ### Bước 2: API cư dân (backend)
+
+**Đã xong.** Cả bảy test bắt buộc ở cuối mục này đều có trong `CuDanTest` và `PhanQuyenTest`.
 
 | Endpoint | Việc |
 |---|---|
@@ -209,7 +211,7 @@ Tất cả dùng `@PreAuthorize("hasAuthority('CU_DAN')")` và đặt trong mộ
 **Số hộ khẩu dùng lại:** JWT chỉ ghi tên đăng nhập. Xoá HK001 rồi tạo hộ HK001 mới có tài khoản thì token của chủ cũ khớp với tài khoản mới. Token cư dân phải mang thêm id tài khoản và được đối chiếu ở mỗi request.
 
 - Khoản hoặc giao dịch của hộ khác trả **404**, không trả 403, để không lộ là mã đó có tồn tại.
-- Gọi lại `ThanhToanVnpayService.tao(...)` sau khi đã kiểm tra khoản thuộc hộ. Không đi đường `layHoacTaoKhoanBatBuoc` để tạo khoản mới từ phía cư dân.
+- Gọi `ThanhToanVnpayService.taoChoKhoan(...)` sau khi đã kiểm tra khoản thuộc hộ. Không đi đường `layHoacTaoKhoanBatBuoc` để tạo khoản mới từ phía cư dân.
 - Dùng DTO riêng, không trả `nguoiThucHien` hay `ghiChu` của cán bộ.
 - Các API hiện có đều liệt kê rõ vai trò trong `@PreAuthorize` nên `CU_DAN` tự động bị 403. Thêm test để giữ điều này khi có API mới.
 

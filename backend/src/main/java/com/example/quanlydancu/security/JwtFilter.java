@@ -35,8 +35,9 @@ public class JwtFilter extends GenericFilter {
 
 
                 GrantedAuthority authority = new SimpleGrantedAuthority(role);
-                Authentication auth =
+                UsernamePasswordAuthenticationToken auth =
                         new UsernamePasswordAuthenticationToken(username, null, List.of(authority));
+                auth.setDetails(claims.get("tk", Long.class));
                 SecurityContextHolder.getContext().setAuthentication(auth);
             } catch (Exception ignored) { }
         }

@@ -60,7 +60,7 @@ public class AuthService {
         }
         
         TaiKhoan user = acc.get();
-        String token = jwtUtil.generateToken(user.getTenDangNhap(), user.getVaiTro());
+        String token = jwtUtil.generateToken(user.getTenDangNhap(), user.getVaiTro(), user.getId());
         
         return LoginResponseDto.builder()
                 .token(token)
