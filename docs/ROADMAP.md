@@ -1,6 +1,6 @@
 # Lộ trình nâng cấp
 
-Hiện trạng: giai đoạn 0 đến 4A đã làm trên nhánh `feature/nang-cap`. Đã thử trả tiền với sandbox thật của SePay; VNPAY mới thử bằng trang giả lập trong ứng dụng.
+Hiện trạng: giai đoạn 0 đến 4B đã nằm trong nhánh `main`, trừ Zalo ZNS. Đã thử trả tiền với sandbox thật của SePay; VNPAY mới thử bằng trang giả lập trong ứng dụng.
 Đích đến: hộ dân thanh toán online, hệ thống tự gạch nợ, kế toán chỉ xử lý ngoại lệ. Phần thanh toán dùng **sandbox của SePay** (hoặc VNPAY), không cần API ngân hàng thật.
 
 | Giai đoạn | Nội dung | Vì sao ở vị trí này | Trạng thái |
@@ -10,7 +10,7 @@ Hiện trạng: giai đoạn 0 đến 4A đã làm trên nhánh `feature/nang-ca
 | 2 | Khoản phải thu (công nợ) | Chưa có thứ để gắn mã thanh toán | Xong |
 | 3 | Thanh toán online: sandbox SePay hoặc VNPAY, IPN, đối soát | Mục tiêu chính | Xong, đã thử sandbox thật của SePay |
 | 4A | Cổng cư dân: người dân tự vào web nộp tiền | Dùng thẳng phần VNPAY của giai đoạn 3 | Xong, bỏ thử trên điện thoại thật |
-| 4B | Thông báo, báo cáo, nhập liệu | Dùng dữ liệu từ giai đoạn 2 và 3 | Đang làm |
+| 4B | Thông báo, báo cáo, nhập liệu | Dùng dữ liệu từ giai đoạn 2 và 3 | Xong, trừ Zalo ZNS |
 | 5 | Mở rộng | Khi có nhu cầu thật | Chưa làm |
 
 Giai đoạn 0, 1, 2 là điều kiện bắt buộc của giai đoạn 3.
@@ -262,7 +262,8 @@ Trước đó `VNPAY_RETURN_URL` trỏ về `/admin/thanh-toan/ket-qua`, trang c
 
 ## Giai đoạn 4B: Giá trị khác cho người dùng
 
-- **Thông báo:** nhắc hạn và gửi biên nhận qua email trước, Zalo ZNS sau (cần đăng ký mẫu tin).
+- **Thông báo qua email (đã xong):** cư dân tự đăng ký email ở cổng cư dân, nhận biên lai PDF sau khi nộp và một lần nhắc trước hạn 3 ngày. Mới thử với máy chủ mail cục bộ; muốn gửi thật thì điền `MAIL_*` trong `backend/.env`. Email chưa có bước xác minh, nên nội dung không ghi họ tên và địa chỉ (biên lai đính kèm thì có).
+- **Zalo ZNS (để sau):** cần đăng ký mẫu tin.
 - **Báo cáo (đã xong):** xuất Excel danh sách hộ (trang Hộ khẩu), công nợ mọi đợt (trang Thu phí), sổ thu theo ngày nộp (trang Đối soát); biên lai PDF cho cán bộ và cư dân. Biên lai không phải hoá đơn điện tử.
 - **Tách hộ, nhập hộ (đã xong):** nút "Tách, nhập" ở trang Hộ khẩu, `POST /api/ho-khau/{id}/tach` và `/nhap`. Mỗi khoản ghi lại những người đã được tính, nên người đổi hộ không bị thu hai lần trong một đợt.
 - **Nhập liệu (đã xong):** nhập hộ khẩu, nhân khẩu từ Excel ở trang Hộ khẩu, có file mẫu và bước xem trước lỗi. File còn một lỗi thì không nhập dòng nào.

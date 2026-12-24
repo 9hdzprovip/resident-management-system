@@ -55,6 +55,8 @@ npm test           # Vitest; một file: npx vitest run src/utils/cccd.test.js
 
 **Nhập Excel** nằm ở package `nhaplieu`: `/kiem-tra` chỉ đọc thử và trả danh sách ô sai, `POST /api/nhap-lieu` kiểm tra lại rồi ghi cả file trong một transaction qua `HoKhauService`/`NhanKhauService`. Tên cột trùng với file xuất của báo cáo, đổi tên cột phải đổi cả hai nơi. Người nhập vào luôn là thường trú.
 
+**Email cho cư dân** nằm ở package `thongbao`: `EmailJob` mỗi phút quét khoản cần báo, xếp vào bảng `thu_dien_tu` rồi gửi, lỗi thì thử lại. Phần thanh toán không gọi tới email. Địa chỉ nằm ở `tai_khoan.email` của tài khoản `CU_DAN` và chỉ đọc lúc gửi, không chép vào hàng đợi hay log. `MAIL_HOST` để trống là tắt.
+
 **Entity giữ khoá ngoại hai kiểu.** `NhanKhau` và `BienDong` ghi qua trường `Long hoKhauId`, còn quan hệ `hoKhau` là chỉ đọc (`insertable = false`). `ThuPhiHoKhau` thì dùng quan hệ thật.
 
 **Xoá hộ khẩu và nhân khẩu là xoá mềm** (`ngay_xoa`). Truy vấn mới phải dùng các hàm `...NgayXoaIsNull` của repository; `findById`/`findAll` vẫn trả bản ghi đã xoá.
@@ -71,6 +73,6 @@ URL backend đọc từ `VITE_API_BASE_URL`, CORS đọc từ `CORS_ALLOWED_ORIG
 
 ## Kế hoạch
 
-`docs/ROADMAP.md`: giai đoạn 0 đến 4A đã có code, SePay đã thử với sandbox thật, VNPAY thì chưa; còn giai đoạn 4B, 5. Đọc trước khi sửa phần thu phí.
+`docs/ROADMAP.md`: giai đoạn 0 đến 4B đã có code (trừ Zalo ZNS), SePay đã thử với sandbox thật, VNPAY thì chưa; giai đoạn 5 để khi có nhu cầu thật. Đọc trước khi sửa phần thu phí.
 
 Giao diện được làm bằng skill `impeccable`, không nằm trong repo. Cách cài ở mục "Làm tiếp trên máy khác" của `README.md`.
